@@ -201,10 +201,10 @@ const MOTORS = {
   strong: {name:'Strong', full:'Factory motor',  stall:40,    rpm:2900,  I:8e-3, size:1.2, color:'#3d4656', can:'#d6dce6', band:'#b3c9f2', feet:true, fins:true},
 };
 const OBJECTS = [            // real sizes in mm (1 px = 1 mm)
-  {k:'feather', name:'Feather',    e:'🪶', m:0.005, w:180},
-  {k:'apple',   name:'Apple',      e:'🍎', m:0.2,   h:80},
+  {k:'feather', name:'Feather',    e:'🪶', m:0.005, w:45, h:180, draw:drawFeather},
+  {k:'apple',   name:'Apple',      e:'🍎', m:0.2,   w:84, h:84, draw:drawApple},
   {k:'bell',    name:'Kettlebell', e:'🏋️', m:4,     w:130, h:180, draw:drawKettlebell},
-  {k:'person',  name:'Person',     e:'🧍', m:75,    h:1750},
+  {k:'person',  name:'Person',     e:'🧍', m:75,    w:560, h:1750, draw:drawPerson},
   {k:'car',     name:'Car',        e:'🚗', m:1200,  w:4500, h:1450, draw:(b) => drawSedan(b.x, b.y + b.h, b.w, b.h, '#c7a6a6')},
 ];
 const JOBS = {lift:{name:'Lift', mu:null}, pull:{name:'Pull', mu:0.05}, push:{name:'Push', mu:0.4}};
@@ -305,7 +305,7 @@ function machineBottom(x0, x1){ let v = -Infinity; for(const p of parts){ const 
 function machineRight(y0, y1){ let v = -Infinity; for(const p of parts){ const r = partR(p); if(p.y + r >= y0 && p.y - r <= y1) v = Math.max(v, p.x + r); } return v; }
 const MIN_LIFT = 300;              // the machine moves up if a load could rise less than this
 function loadGeom(L){
-  const r = R(L), {w, h} = objSize(obj(L)), floor = view.floor, g = {w, h}, travel = L.travel || RACK_DEFAULT;
+  const r = R(L), sz = objSize(obj(L)), rig = L.job === 'lift' ? (RIG[L.obj]?.h || 0) : 0, w = sz.w, h = sz.h + rig, floor = view.floor, g = {w, h, rig}, travel = L.travel || RACK_DEFAULT;
   if(L.job === 'lift'){
     let cx, minTop;
     if(L.lines === 1){ g.ropeX = cx = L.x + r; minTop = L.y + r + 18; }
@@ -313,7 +313,7 @@ function loadGeom(L){
     g.top = Math.max(minTop, machineBottom(cx - w/2, cx + w/2) + 24);   // it stops below the machine
     g.room = floor - h - g.top; g.sMax = Math.max(0, g.room);
     g.box = {x:cx - w/2, y:floor - h - clamp(L.s,0,g.sMax), w, h};
-    if(L.lines > 1) g.my = g.box.y - 20 - (g.bw - 14)/(L.lines - 1)/2;
+    if(L.lines > 1) g.my = g.box.y - 45 - (g.bw - 14)/(L.lines - 1)/2;
   } else if(L.job === 'pull'){
     g.ropeY = L.y - r;
     const y0 = g.ropeY - h/2, y1 = g.ropeY + h/2;
@@ -355,6 +355,88 @@ function drawKettlebell(b){
   ctx.fillStyle = '#2b3240'; ctx.fillRect(cx - r*.55, b.y + b.h - r*.12, r*1.1, r*.12);
   ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = `700 ${r*.36}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText('4 KG', cx, cy + r*.08);
+}
+
+/* ---------------- loads drawn as vector shapes, each with a place to hook the rope ---------------- */
+// u,v in 0..1 across the body box
+const U = (b, u, v) => [b.x + u*b.w, b.y + v*b.h];
+function drawApple(b){
+  const P = (u, v) => U(b, u, v);
+  ctx.strokeStyle = '#6b4a2a'; ctx.lineWidth = b.w*.055; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(...P(.5, .32)); ctx.quadraticCurveTo(...P(.49, .14), ...P(.55, .02)); ctx.stroke(); ctx.lineCap = 'butt';
+  ctx.save(); ctx.translate(...P(.67, .13)); ctx.rotate(-.45);
+  ctx.fillStyle = '#6fae3c'; ctx.beginPath(); ctx.ellipse(0, 0, b.w*.15, b.w*.06, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#4d8a26'; ctx.lineWidth = b.w*.012; ctx.beginPath(); ctx.moveTo(-b.w*.13, 0); ctx.lineTo(b.w*.13, 0); ctx.stroke(); ctx.restore();
+  const g = ctx.createRadialGradient(...P(.36, .45), b.w*.05, ...P(.5, .6), b.w*.62);
+  g.addColorStop(0, '#f2736a'); g.addColorStop(.6, '#d8383a'); g.addColorStop(1, '#a81f2e');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(...P(.5, .3));
+  ctx.bezierCurveTo(...P(.63, .17), ...P(1.0, .18), ...P(.98, .53));
+  ctx.bezierCurveTo(...P(.97, .82), ...P(.8, 1.0), ...P(.64, .99));
+  ctx.bezierCurveTo(...P(.57, .98), ...P(.55, .96), ...P(.5, .96));
+  ctx.bezierCurveTo(...P(.45, .96), ...P(.43, .98), ...P(.36, .99));
+  ctx.bezierCurveTo(...P(.2, 1.0), ...P(.03, .82), ...P(.02, .53));
+  ctx.bezierCurveTo(...P(0, .18), ...P(.37, .17), ...P(.5, .3)); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.ellipse(...P(.28, .5), b.w*.07, b.w*.13, -.3, 0, 7); ctx.fill();
+}
+function drawFeather(b){
+  const P = (u, v) => U(b, u, v);
+  ctx.fillStyle = '#dfe6f0'; ctx.strokeStyle = '#a9b6c8'; ctx.lineWidth = b.w*.03;
+  ctx.beginPath(); ctx.moveTo(...P(.5, .1));
+  ctx.bezierCurveTo(...P(.98, .25), ...P(1.0, .75), ...P(.55, 1.0));
+  ctx.bezierCurveTo(...P(.05, .8), ...P(.02, .3), ...P(.5, .1)); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = '#c3cede'; ctx.lineWidth = b.w*.02;
+  for(let v = .2; v < .95; v += .07){ ctx.beginPath(); ctx.moveTo(...P(.1 + v*.15, v + .08)); ctx.lineTo(...P(.5, v)); ctx.lineTo(...P(.9 - v*.1, v + .06)); ctx.stroke(); }
+  ctx.strokeStyle = '#8a7a5a'; ctx.lineWidth = b.w*.05; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(...P(.5, .01)); ctx.quadraticCurveTo(...P(.47, .55), ...P(.56, .99)); ctx.stroke(); ctx.lineCap = 'butt';
+}
+function drawPerson(b){                  // standing, 1.75 m: the box is the person
+  const H = b.h, cx = b.x + b.w/2, y = b.y, skin = '#e2b48f';
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#2f3a4e'; ctx.lineWidth = H*.075;                        // legs
+  for(const s of [-1, 1]){ ctx.beginPath(); ctx.moveTo(cx + s*H*.045, y + H*.5); ctx.lineTo(cx + s*H*.05, y + H*.95); ctx.stroke(); }
+  ctx.fillStyle = '#23252b'; for(const s of [-1, 1]){ ctx.beginPath(); ctx.ellipse(cx + s*H*.06, y + H*.985, H*.055, H*.018, 0, 0, 7); ctx.fill(); }
+  ctx.strokeStyle = skin; ctx.lineWidth = H*.042;                              // arms
+  for(const s of [-1, 1]){ ctx.beginPath(); ctx.moveTo(cx + s*H*.11, y + H*.19); ctx.lineTo(cx + s*H*.14, y + H*.46); ctx.stroke(); }
+  ctx.fillStyle = '#3f7fd9'; ctx.beginPath(); roundRect(cx - H*.12, y + H*.16, H*.24, H*.36, H*.05); ctx.fill();   // shirt
+  for(const s of [-1, 1]){ ctx.strokeStyle = '#3f7fd9'; ctx.lineWidth = H*.05; ctx.beginPath(); ctx.moveTo(cx + s*H*.1, y + H*.19); ctx.lineTo(cx + s*H*.125, y + H*.3); ctx.stroke(); }
+  ctx.fillStyle = skin; ctx.fillRect(cx - H*.02, y + H*.12, H*.04, H*.05);       // neck
+  ctx.beginPath(); ctx.arc(cx, y + H*.07, H*.058, 0, 7); ctx.fill();             // head
+  ctx.fillStyle = '#4a3426'; ctx.beginPath(); ctx.arc(cx, y + H*.062, H*.06, Math.PI*1.05, Math.PI*1.95); ctx.fill();
+  ctx.lineCap = 'butt';
+}
+function drawPhone(b){
+  ctx.fillStyle = '#2b3240'; ctx.beginPath(); roundRect(b.x, b.y, b.w, b.h, b.w*.14); ctx.fill();
+  ctx.fillStyle = '#7fa6e0'; ctx.beginPath(); roundRect(b.x + b.w*.07, b.y + b.w*.07, b.w*.86, b.h - b.w*.14, b.w*.09); ctx.fill();
+  ctx.fillStyle = '#2b3240'; ctx.beginPath(); roundRect(b.x + b.w*.38, b.y + b.w*.11, b.w*.24, b.w*.06, b.w*.03); ctx.fill();
+}
+// where the rope's hook grabs each load (a point on the body box), and any straps it needs
+const RIG = {
+  feather:{at:b => [b.x + b.w*.5, b.y + b.h*.03]},
+  apple:  {at:b => [b.x + b.w*.53, b.y + b.h*.07]},
+  bell:   {at:b => [b.x + b.w*.5, b.y + b.w*.1]},
+  person: {h:330, behind:true, to:b => [[b.x + b.w/2 - b.h*.11, b.y + b.h*.19], [b.x + b.w/2 + b.h*.11, b.y + b.h*.19]], belt:b => b.y + b.h*.32, sw:35},
+  car:    {h:800, to:b => [[b.x + b.w*.19, b.y + b.h - 330], [b.x + b.w*.8, b.y + b.h - 330]], wheel:370, sw:70},
+};
+function hookJ(x, y, k){               // a J hook whose curve sits at (x, y); returns where the rope ties on
+  const sx = x + k;
+  ctx.strokeStyle = '#4d5a6e'; ctx.lineWidth = k*.42; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(sx, y - 2.4*k); ctx.lineTo(sx, y - k); ctx.arc(x, y - k, k, 0, Math.PI*.95); ctx.lineTo(x - k*.98, y - 1.7*k); ctx.stroke();
+  ctx.beginPath(); ctx.arc(sx, y - 2.4*k - k*.45, k*.45, 0, 7); ctx.stroke(); ctx.lineCap = 'butt';
+  return [sx, y - 2.4*k - k*.9];
+}
+// straps from a lifting ring down to the load; returns the point the hook should grab
+function drawRig(rg, bd, back){
+  const cx = bd.x + bd.w/2, ry = bd.y - rg.h*.62, rr = rg.h*.11, sw = rg.sw;
+  ctx.lineCap = 'round';
+  if(back === !!rg.behind) for(const [x, y] of rg.to(bd)){
+    ctx.strokeStyle = '#e0a21c'; ctx.lineWidth = sw; ctx.beginPath(); ctx.moveTo(cx, ry + rr); ctx.lineTo(x, y); ctx.stroke();
+    if(rg.wheel){ ctx.lineWidth = sw*.8; ctx.beginPath(); ctx.arc(x, y, rg.wheel, 0, 7); ctx.stroke(); }
+  }
+  if(back) return; ctx.lineCap = 'round';
+  if(rg.belt){ const y = rg.belt(bd), hw = bd.h*.125; ctx.strokeStyle = '#e0a21c'; ctx.lineWidth = sw; ctx.beginPath(); ctx.moveTo(cx - hw, y); ctx.lineTo(cx + hw, y); ctx.stroke(); }
+  ctx.lineCap = 'butt';
+  ctx.strokeStyle = '#5b6474'; ctx.lineWidth = rr*.35; ctx.beginPath(); ctx.arc(cx, ry, rr, 0, 7); ctx.stroke();
+  return [cx, ry - rr*.85];
 }
 function drawObject(o, b){
   if(o.draw) return o.draw(b);
@@ -514,10 +596,10 @@ const lenTxt = mm => mm >= 1000 ? fmt(mm/1000) + ' m' : mm >= 10 ? fmt(mm/10) + 
 // Everyday things at real size (1 px = 1 mm), standing on the floor just left of the machine.
 // Emoji are drawn from a cropped picture so the size is exact; the car is a drawn sedan with real proportions.
 const REFS = [
-  {k:'apple',  e:'🍎', name:'Apple',  w:80,   h:80,   txt:'8 cm',          on:true},
-  {k:'phone',  e:'📱', name:'Phone',  w:75,   h:150,  txt:'15 cm',         on:true},
+  {k:'apple',  e:'🍎', name:'Apple',  w:84,   h:84,   txt:'8 cm',          on:true, draw:(x, F, w, h) => drawApple({x, y:F - h, w, h})},
+  {k:'phone',  e:'📱', name:'Phone',  w:75,   h:150,  txt:'15 cm',         on:true, draw:(x, F, w, h) => drawPhone({x, y:F - h, w, h})},
   {k:'cat',    e:'🐈', name:'Cat',    w:460,  h:300,  txt:'46 cm long',    on:false},
-  {k:'person', e:'🧍', name:'Person', h:1750,         txt:'1.75 m',        on:false},
+  {k:'person', e:'🧍', name:'Person', w:560,  h:1750, txt:'1.75 m',        on:false, draw:(x, F, w, h) => drawPerson({x, y:F - h, w, h})},
   {k:'car',          name:'Car',    w:4500, h:1450, txt:'4.5 m × 1.45 m', on:false, draw:drawSedan},
 ];
 let refsX = 0;
@@ -826,9 +908,9 @@ function sheave(x, y, r, a){
 function drawLoad(L){
   const g = loadGeom(L), r = R(L); L._box = g.box;
   ctx.strokeStyle = '#7a5a2e'; ctx.lineWidth = 2;
-  const s = L.s || 0;
+  const s = L.s || 0; let hk = null;
   if(L.job === 'lift'){
-    if(L.lines === 1){ rope([[g.ropeX + 1, L.y], [g.ropeX + 1, g.box.y - 6]], s); hook(g.ropeX + 1, g.box.y - 6); }
+    if(L.lines === 1) hk = {x:g.ropeX + 1, from:L.y, run:s};
     else {
       const n = L.lines, bx = g.bx, bw = g.bw, fy = g.fy, my = g.my, xs = i => bx - bw/2 + 7 + i*(bw-14)/(n-1);
       ctx.strokeStyle = '#6b778a'; ctx.beginPath(); ctx.moveTo(bx, fy-9); ctx.lineTo(bx, fy-34); ctx.stroke();
@@ -851,7 +933,7 @@ function drawLoad(L){
         }
       }, s*n);
       ctx.fillStyle = '#4d5a6e'; ctx.beginPath(); ctx.arc(xs(n - 1), fy, w*.9, 0, 7); ctx.fill();   // knot
-      ctx.lineWidth = 2; rope([[bx, my + sr + 11], [bx, g.box.y - 6]], 0); hook(bx, g.box.y - 6);
+      hk = {x:bx, from:my + sr + 11, run:0};
     }
   } else if(L.job === 'pull'){
     rope([[L.x, g.ropeY - 1], [g.box.x - 5, g.ropeY - 1]], s); hook(g.box.x - 5, g.ropeY - 1, true);
@@ -879,10 +961,18 @@ function drawLoad(L){
     hub(L.x, L.y, 6);
   }
   ctx.lineWidth = 1;
-  const o = obj(L), b = g.box;
-  ctx.save(); drawObject(o, b); ctx.restore();
-  ctx.font = `600 ${12/cam.z}px system-ui`; ctx.fillStyle = '#3a4252'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-  ctx.fillText(o.m >= 1 ? fmt(o.m)+' kg' : fmt(o.m*1000)+' g', b.x + b.w/2, b.y - 5/cam.z);
+  const o = obj(L), b = g.box, bd = {x:b.x, y:b.y + (g.rig || 0), w:b.w, h:b.h - (g.rig || 0)};
+  const rg = hk && (RIG[L.obj] || {at:q => [q.x + q.w/2, q.y]}), k = clamp(b.h*.035, 3.5, 55);
+  if(hk){ const ax = rg.h ? bd.x + bd.w/2 : rg.at(bd)[0]; bd.x += hk.x - k - ax; }   // hang the load so the hook is right under the rope
+  if(hk && rg.h) drawRig(rg, bd, true);
+  ctx.save(); drawObject(o, bd); ctx.restore();
+  if(hk){
+    const [ax, ay] = rg.h ? drawRig(rg, bd, false) : rg.at(bd);
+    const top = hookJ(ax, ay, k);
+    rope([[hk.x, hk.from], [top[0], top[1]]], hk.run);
+  }
+  ctx.font = `600 ${12/cam.z}px system-ui`; ctx.fillStyle = '#3a4252'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  ctx.fillText(o.m >= 1 ? fmt(o.m)+' kg' : fmt(o.m*1000)+' g', b.x + b.w + 6/cam.z, bd.y + 2/cam.z);
 }
 function drawArrows(){
   if(!sys.motor) return;
