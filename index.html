@@ -145,7 +145,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   <div class="float add">
     <button class="btn" id="addGear">+ Gear</button>
     <button class="btn" id="addDouble" title="A big and a small gear joined on one axle (compound gear)">+ Double gear</button>
-    <button class="btn" id="addPulley">+ Pulley</button>
+    <button class="btn" id="addPulley" title="A wheel for a belt. Join two wheels with + Belt.">+ Belt wheel</button>
     <button class="btn" id="addBelt" title="Join two pulleys, gears or motors with a belt">+ Belt</button>
     <button class="btn" id="addMotor">+ Motor</button>
     <span style="width:1px;background:var(--line);margin:2px 4px"></span>
@@ -192,7 +192,7 @@ const MM = 0.001, MOD = 2.5, ADD = 5, DED = 6.25, GRAV = 9.81;
 const RACK_SIZES = [200, 400, 600, 1000, 1500], RACK_DEFAULT = 600;
 const PIN_N = 8, PIN_SIZES = [6, 8, 10, 12, 15, 20];
 const MESH_EFF = 0.98, BELT_EFF = 0.96, PLATE = 0.05, DRUM_R = 12, DRUM_SIZES = [6,12,20,30,45];
-const TEETH = [10,15,20,30,40,60], PULLEY_R = [20,30,50,80];
+const TEETH = [10,15,20,30,40,60], PULLEY_R = [10,15,20,30,50,80,120,160], SHEAVE_R = [10,15,20,30,45], SHEAVE_DEF = 15, LINES = [1,2,3,4,5,6];
 const MOTORS = {
   // 9 g hobby servo (SG90 / FS90R, continuous-rotation): a tiny motor with its own gearbox inside -> slow but quite strong
   micro:  {name:'Micro',  full:'9 g Arduino servo', stall:0.15, rpm:120, I:1e-6, size:.4, color:'#3f7fd9', can:'#bcd4f6', band:'#3f7fd9', servo:true},
@@ -304,16 +304,21 @@ const partR = p => p.type === 'motor' ? motorGeom(p).R : outerR(p);
 function machineBottom(x0, x1){ let v = -Infinity; for(const p of parts){ const r = partR(p); if(p.x + r >= x0 && p.x - r <= x1) v = Math.max(v, p.y + r); } return v; }
 function machineRight(y0, y1){ let v = -Infinity; for(const p of parts){ const r = partR(p); if(p.y + r >= y0 && p.y - r <= y1) v = Math.max(v, p.x + r); } return v; }
 const MIN_LIFT = 300;              // the machine moves up if a load could rise less than this
+function onBlock(L, x, y){              // is (x, y) on the top or bottom pulley block?
+  if(L.job !== 'lift' || L.lines < 2) return false;
+  const g = loadGeom(L), hw = g.bw/2 + 4;
+  return Math.abs(x - g.bx) <= hw && (Math.abs(y - g.fy) <= g.sr + 8 || (y >= g.my - g.sr - 8 && y <= g.my + g.sr + 14));
+}
 function loadGeom(L){
   const r = R(L), sz = objSize(obj(L)), rig = L.job === 'lift' ? (RIG[L.obj]?.h || 0) : 0, w = sz.w, h = sz.h + rig, floor = view.floor, g = {w, h, rig}, travel = L.travel || RACK_DEFAULT;
   if(L.job === 'lift'){
     let cx, minTop;
     if(L.lines === 1){ g.ropeX = cx = L.x + r; minTop = L.y + r + 18; }
-    else { g.bw = 14 + 18*L.lines; g.bx = cx = L.x + r + 40 + g.bw/2; g.fy = L.y - r + 14; minTop = g.fy + 70 + g.bw/L.lines; }
+    else { g.sr = L.sheave || SHEAVE_DEF; g.bw = 14 + 2*g.sr*(L.lines - 1); g.bx = cx = L.x + r + 40 + g.bw/2; g.fy = L.y - r + 14; minTop = g.fy + 70 + 2*g.sr; }
     g.top = Math.max(minTop, machineBottom(cx - w/2, cx + w/2) + 24);   // it stops below the machine
     g.room = floor - h - g.top; g.sMax = Math.max(0, g.room);
     g.box = {x:cx - w/2, y:floor - h - clamp(L.s,0,g.sMax), w, h};
-    if(L.lines > 1) g.my = g.box.y - 45 - (g.bw - 14)/(L.lines - 1)/2;
+    if(L.lines > 1) g.my = g.box.y - 45 - g.sr;
   } else if(L.job === 'pull'){
     g.ropeY = L.y - r;
     const y0 = g.ropeY - h/2, y1 = g.ropeY + h/2;
@@ -570,7 +575,7 @@ function draw(){
   for(const bl of belts) drawBelt(bl);
   const L = loadPart(); if(L) drawLoad(L);
   drawArrows();
-  if(selected && parts.includes(selected)) ring(selected, '#2f6fec');
+  if(selected && parts.includes(selected) && !(selected.type === 'load' && selected._sub === 'block')) ring(selected, '#2f6fec');
   for(const q of multi) if(parts.includes(q)) ring(q, '#2f6fec');
   if(boxSel){
     const x = Math.min(boxSel.x0, boxSel.x1), y = Math.min(boxSel.y0, boxSel.y1), w = Math.abs(boxSel.x1 - boxSel.x0), h = Math.abs(boxSel.y1 - boxSel.y0);
@@ -916,7 +921,7 @@ function drawLoad(L){
       ctx.strokeStyle = '#6b778a'; ctx.beginPath(); ctx.moveTo(bx, fy-9); ctx.lineTo(bx, fy-34); ctx.stroke();
       ctx.fillStyle = '#6b778a'; ctx.fillRect(bx-24, fy-40, 48, 6);
       // one rope: from the drum, down and around the bottom sheaves, up and over the top ones, tied to the top block
-      const gap = (bw - 14)/(n - 1), sr = gap/2, w = ropeW();
+      const sr = g.sr, w = ropeW();
       const plate = (yy, hang) => { ctx.fillStyle = '#9aa6b6'; ctx.strokeStyle = '#4d5a6e'; ctx.lineWidth = 1.2; ctx.beginPath(); roundRect(bx - bw/2, yy - sr - 5, bw, 2*sr + 10 + hang, 6); ctx.fill(); ctx.stroke(); };
       plate(fy, 0); plate(my, 6);
       const bottoms = [], tops = [];
@@ -927,12 +932,13 @@ function drawLoad(L){
         ctx.moveTo(L.x, L.y - r - 1); ctx.lineTo(xs(0), L.y - r - 1);
         for(let i = 0; i < n; i++){
           const down = i % 2 === 0, cx = (xs(i) + xs(i + 1))/2;
-          if(i === n - 1){ ctx.lineTo(xs(i), fy); break; }           // last line is tied to the top block
+          if(i === n - 1){ ctx.lineTo(xs(i), down ? my : fy); break; }   // the rope's end is tied to a block
           if(down){ ctx.lineTo(xs(i), my); ctx.arc(cx, my, sr, Math.PI, 0, true); }
           else { ctx.lineTo(xs(i), fy); ctx.arc(cx, fy, sr, Math.PI, 0); }
         }
       }, s*n);
-      ctx.fillStyle = '#4d5a6e'; ctx.beginPath(); ctx.arc(xs(n - 1), fy, w*.9, 0, 7); ctx.fill();   // knot
+      ctx.fillStyle = '#4d5a6e'; ctx.beginPath(); ctx.arc(xs(n - 1), (n - 1) % 2 ? fy : my, w*.9, 0, 7); ctx.fill();   // knot
+      if(selected === L && L._sub === 'block'){ ctx.strokeStyle = '#2f6fec'; ctx.lineWidth = 2/cam.z; for(const [yy, hang] of [[fy, 0], [my, 6]]){ ctx.beginPath(); roundRect(bx - bw/2 - 4, yy - sr - 9, bw + 8, 2*sr + 18 + hang, 9); ctx.stroke(); } }
       hk = {x:bx, from:my + sr + 11, run:0};
     }
   } else if(L.job === 'pull'){
@@ -971,8 +977,10 @@ function drawLoad(L){
     const top = hookJ(ax, ay, k);
     rope([[hk.x, hk.from], [top[0], top[1]]], hk.run);
   }
-  ctx.font = `600 ${12/cam.z}px system-ui`; ctx.fillStyle = '#3a4252'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-  ctx.fillText(o.m >= 1 ? fmt(o.m)+' kg' : fmt(o.m*1000)+' g', b.x + b.w + 6/cam.z, bd.y + 2/cam.z);
+  // weight label: beside a hanging load (the rope runs above it), above a load on the ground
+  const side = L.job === 'lift', wt = o.m >= 1 ? fmt(o.m)+' kg' : fmt(o.m*1000)+' g';
+  ctx.font = `600 ${12/cam.z}px system-ui`; ctx.fillStyle = '#3a4252'; ctx.textAlign = side ? 'left' : 'center'; ctx.textBaseline = side ? 'top' : 'bottom';
+  ctx.fillText(wt, side ? bd.x + b.w + 6/cam.z : bd.x + b.w/2, side ? bd.y + 2/cam.z : bd.y - 5/cam.z);
 }
 function drawArrows(){
   if(!sys.motor) return;
@@ -1000,6 +1008,7 @@ const inBox = (b, x, y) => x >= b.x && x <= b.x+b.w && y >= b.y && y <= b.y+b.h;
 function hitTest(x, y){
   const L = loadPart();
   if(L && L._box && inBox(L._box, x, y)) return L;
+  if(L && onBlock(L, x, y)) return L;
   for(const m0 of motors()) if(Math.hypot(x-m0.x, y-m0.y) <= faceR(m0) + 6) return m0;
   for(const m0 of motors()){   // anywhere on the motor can, if no gear is in front
     const {R, bx, by} = motorGeom(m0), vx = bx - m0.x, vy = by - m0.y, t = clamp(((x-m0.x)*vx + (y-m0.y)*vy)/(vx*vx + vy*vy), 0, 1);
@@ -1143,8 +1152,9 @@ cv.addEventListener('pointerdown', e => {
     if(!e.shiftKey) select(null);
     cv.setPointerCapture(e.pointerId); return;
   }
+  if(hit.type === 'load') hit._sub = onBlock(hit, x, y) ? 'block' : 'drum';
   select(hit);
-  if(hit && !(hit.type === 'load' && hit._box && inBox(hit._box, x, y))){
+  if(hit && !(hit.type === 'load' && ((hit._box && inBox(hit._box, x, y)) || hit._sub === 'block'))){
     drag = {p:hit, group:e.shiftKey ? [hit] : axleGroup(hit), ox:x-hit.x, oy:y-hit.y};
     cv.setPointerCapture(e.pointerId);
   }
@@ -1260,19 +1270,36 @@ function select(p){
   }
   if(!p || (p.type !== 'gear' && p.type !== 'pulley' && !isDrum)){ pop.classList.remove('show'); return; }
   const nBelts = belts.filter(b => b.a === p.id || b.b === p.id).length;
+  const SEP = `<span style="width:1px;align-self:stretch;background:var(--line);margin:2px 3px"></span>`;
+  if(isDrum && p._sub === 'block'){
+    pop.innerHTML = `<button class="btn" data-a="lminus">−</button><b title="Each rope line carries an equal share of the weight">${p.lines} rope lines</b><button class="btn" data-a="lplus">+</button>${SEP}`
+      + `<button class="btn" data-a="sminus">−</button><b title="Wheel size does not change the strength. Bigger wheels are kinder to the rope.">Wheels Ø${2*(p.sheave || SHEAVE_DEF)} mm</b><button class="btn" data-a="splus">+</button>`;
+    pop.classList.add('show'); return;
+  }
+  const mate = axleMate(p);
   pop.innerHTML = isDrum
-    ? `<button class="btn" data-a="minus">−</button><b>${p.job === 'push' ? `Pinion ${p.pin || PIN_N} teeth · Ø${fmt(2*R(p))} mm` : `Drum Ø${2*R(p)} mm`}</b><button class="btn" data-a="plus">+</button>`
+    ? `<button class="btn" data-a="minus">−</button><b>${p.job === 'push' ? `Pinion ${p.pin || PIN_N} teeth · Ø${fmt(2*R(p))} mm` : `Rope drum Ø${2*R(p)} mm`}</b><button class="btn" data-a="plus">+</button>`
       + (p.job === 'push' ? `<span style="width:1px;align-self:stretch;background:var(--line);margin:2px 3px"></span><button class="btn" data-a="rminus">−</button><b title="How far the bar can push">Bar travel ${lenTxt(p.travel || RACK_DEFAULT)}</b><button class="btn" data-a="rplus">+</button>` : '')
     : p.type === 'gear'
     ? `<button class="btn" data-a="minus">−</button><b title="Diameter where the teeth mesh (pitch). Tip to tip: Ø${2*(R(p)+ADD)} mm">${p.teeth} teeth · Ø${fmt(2*R(p))} mm</b><button class="btn" data-a="plus">+</button><button class="btn" data-a="dup" title="Duplicate">⧉ Copy</button><button class="btn" data-a="del" title="Remove">🗑</button>`
-    : `<button class="btn" data-a="minus">−</button><b>Ø${2*p.r} mm</b><button class="btn" data-a="plus">+</button>`
+    : `<button class="btn" data-a="minus">−</button><b title="A wheel for a belt">Belt wheel Ø${2*p.r} mm</b><button class="btn" data-a="plus">+</button>`
       + `<button class="btn" data-a="belt" title="Run a belt from this pulley to another part">🔗 Belt to…</button>`
       + (nBelts ? `<button class="btn" data-a="unbelt" title="Remove the belts on this pulley">✂ Cut ${nBelts > 1 ? nBelts + ' belts' : 'belt'}</button>` : '')
       + `<button class="btn" data-a="dup" title="Duplicate">⧉ Copy</button><button class="btn" data-a="del" title="Remove">🗑</button>`;
+  if(mate) pop.innerHTML = pop.innerHTML.replace('data-a="plus">+</button>', `$&${SEP}<button class="btn" data-a="ominus">−</button><b title="On the same axle">${wheelName(mate)}</b><button class="btn" data-a="oplus">+</button>`);
   pop.classList.add('show');
 }
+// the drum and the wheel (belt wheel or gear) that turns it share an axle: each popup can size both
+function axleMate(p){
+  if(!p || p.type === 'motor') return null;
+  const others = axleGroup(p).filter(q => q !== p);
+  if(p.type === 'load') return others.find(q => q.type === 'pulley' && belts.some(b => b.a === q.id || b.b === q.id)) || others.find(q => q.type === 'pulley') || others.filter(q => q.type === 'gear').sort((a, b) => R(b) - R(a))[0] || null;
+  return others.find(q => q.type === 'load') || null;
+}
+const wheelName = q => q.type === 'gear' ? `Gear ${q.teeth}T · Ø${fmt(2*R(q))} mm` : q.type === 'pulley' ? `Belt wheel Ø${2*q.r} mm` : q.job === 'push' ? `Pinion ${q.pin || PIN_N}T` : `Rope drum Ø${2*R(q)} mm`;
 $('#pop').addEventListener('click', e => {
-  const a = e.target.closest('[data-a]')?.dataset.a, p = selected;
+  let a = e.target.closest('[data-a]')?.dataset.a, p = selected; const sel0 = selected;
+  if(a === 'oplus' || a === 'ominus'){ p = axleMate(selected); a = a.slice(1); if(!p) return; }   // the other wheel on the same axle
   if(a === 'mdel') return removeMany();
   if(!a || !p) return;
   if(a === 'pplus' || a === 'pminus'){ setThrottle(throttle + (a === 'pplus' ? .1 : -.1)); return select(p); }
@@ -1291,6 +1318,15 @@ $('#pop').addEventListener('click', e => {
   }
   if(a === 'belt'){ beltMode = true; beltFrom = p; beltUI(); $('#pop').classList.remove('show'); return; }
   if(a === 'unbelt'){ trackChange('Belt cut', () => { belts = belts.filter(b => b.a !== p.id && b.b !== p.id); }); return select(p); }
+  if(a === 'lplus' || a === 'lminus'){
+    const n = LINES[clamp(LINES.indexOf(p.lines) + (a === 'lplus' ? 1 : -1), 0, LINES.length - 1)];
+    if(n !== p.lines){ trackChange('Rope lines changed', () => { p.lines = n; p.s = 0; ensureRoom(); }); refreshDock(); }
+    return n > 1 ? select(p) : (p._sub = 'drum', select(p));
+  }
+  if(a === 'splus' || a === 'sminus'){
+    const i = SHEAVE_R.indexOf(p.sheave || SHEAVE_DEF);
+    p.sheave = SHEAVE_R[clamp(i + (a === 'splus' ? 1 : -1), 0, SHEAVE_R.length - 1)]; p.s = 0; ensureRoom(); return select(p);
+  }
   if(a === 'rplus' || a === 'rminus'){
     const cur = p.travel || RACK_DEFAULT, i = RACK_SIZES.indexOf(cur);
     p.travel = RACK_SIZES[clamp((i < 0 ? 2 : i) + (a === 'rplus' ? 1 : -1), 0, RACK_SIZES.length - 1)];
@@ -1304,14 +1340,14 @@ $('#pop').addEventListener('click', e => {
     const partner = p.type === 'gear' ? parts.find(q => q.type === 'gear' && (q.layer||0) === (p.layer||0) && !sameAxle(p,q) && Math.abs(Math.hypot(q.x-p.x,q.y-p.y) - R(p) - R(q)) < 2) : null;
     const group = axleGroup(p);
     if(p.type === 'gear') p.teeth = nv; else if(pin){ p.pin = nv; p.s = Math.min(p.s, loadGeom(p).sMax); } else p.r = nv;
-    if(p.type === 'load') ensureRoom();
+    if(p.type === 'load' || group.some(q => q.type === 'load')) ensureRoom();
     if(partner){
       const d = Math.hypot(p.x-partner.x, p.y-partner.y), D = R(p) + R(partner);
       const dx = partner.x + (p.x-partner.x)/d*D - p.x, dy = partner.y + (p.y-partner.y)/d*D - p.y;
       for(const q of group){ q.x += dx; q.y += dy; }
     }
   });
-  select(p);
+  select(sel0 || p);
 });
 // popup sits above the part; if that would cover the toolbar (or the card on phones), it goes below instead
 function popTop(yTop, yBot){
@@ -1328,6 +1364,10 @@ function placePop(){
     pop.style.left = clamp(cx*cam.z + cam.x, pop.offsetWidth/2 + 4, view.W - pop.offsetWidth/2 - 4) + 'px'; pop.style.top = popTop(top, bot); return;
   }
   if(!p || !pop.classList.contains('show')) return;
+  if(p.type === 'load' && p._sub === 'block' && p.job === 'lift' && p.lines > 1){
+    const g = loadGeom(p);
+    pop.style.left = clamp(g.bx*cam.z + cam.x, pop.offsetWidth/2 + 4, view.W - pop.offsetWidth/2 - 4) + 'px'; pop.style.top = popTop(g.fy - g.sr - 9, g.fy + g.sr + 9); return;
+  }
   pop.style.left = clamp(p.x*cam.z + cam.x, pop.offsetWidth/2 + 4, view.W - pop.offsetWidth/2 - 4) + 'px'; pop.style.top = popTop(p.y - (p.type === 'motor' ? faceR(p) + 12 : outerR(p)), p.y + (p.type === 'motor' ? faceR(p) + 12 : outerR(p)));
 }
 
@@ -1341,7 +1381,7 @@ function refreshDock(){
   seg($('#motorSeg'), Object.entries(MOTORS).map(([k,m]) => [k, m.name, `${m.full}: ${m.stall} N·m, ${m.rpm} rpm`]), M?.motor, v => { const T = selMotor(); trackChange('Motor changed', () => { T.motor = v; omega = 0; setThrottle(throttle); }); });
   seg($('#jobSeg'), Object.entries(JOBS).map(([k,j]) => [k, j.name]), L?.job, v => { L.job = v; L.s = 0; ensureRoom(); fitView(); });
   seg($('#objSeg'), OBJECTS.map(o => [o.k, o.e, `${o.name} (${o.m >= 1 ? o.m+' kg' : o.m*1000+' g'})`]), L?.obj, v => { L.obj = v; L.s = 0; ensureRoom(); fitView(); });
-  seg($('#linesSeg'), [1,2,4].map(n => [n, n]), L?.lines, v => { trackChange('Rope lines changed', () => { L.lines = +v; L.s = 0; ensureRoom(); }); fitView(); });
+  seg($('#linesSeg'), LINES.map(n => [n, n]), L?.lines, v => { trackChange('Rope lines changed', () => { L.lines = +v; L.s = 0; ensureRoom(); }); fitView(); });
   $('#linesGrp').style.display = L?.job === 'lift' ? '' : 'none';
 }
 function setThrottle(t){
@@ -1509,7 +1549,7 @@ const EXAMPLES = [
       const c = gear(40, b.x+125*Math.cos(1.1), b.y+125*Math.sin(1.1), 1); gear(10, c.x, c.y, 2);
       const d = gear(40, c.x+125*Math.cos(.3), c.y+125*Math.sin(.3), 2);
       load(d.x, d.y, 'lift', 'bell'); }},
-  {name:'Belt', speed:.25, tip:'A belt is like gears without teeth: small pulley → big pulley = 4× stronger.',
+  {name:'Belt', speed:.25, tip:'A belt is like gears without teeth: small wheel → big wheel = 4× stronger.',
     build(cx, cy){ const a = pulley(20, cx-220, cy); motor('strong', a.x, a.y); const b = pulley(80, cx+20, cy-40); belts.push({a:a.id, b:b.id}); load(b.x, b.y, 'pull', 'car'); }},
   {name:'Pulley block', speed:1, tip:'4 rope lines share the car’s weight. Try 1 or 2 lines — too heavy!',
     build(cx, cy){ const m = motor('strong', cx-160, cy-60); load(m.x, m.y, 'lift', 'car', 4); }},

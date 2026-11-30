@@ -10,9 +10,11 @@ The whole app is one file, `index.html`. It needs no build step, no install and 
 
 ## What you can do
 
-Drag gears, double gears, pulleys and motors onto the canvas. Gears snap together when their teeth touch, and dropping a part on another part's center puts both on one axle. Click any part to resize it, copy it or remove it.
+Drag gears, double gears, belt wheels and motors onto the canvas. Gears snap together when their teeth touch, and dropping a part on another part's center puts both on one axle. Click any part to resize it, copy it or remove it.
 
-To add a belt, press + Belt and click its two ends. Each end can be a pulley, a gear or a motor (which gets a pulley on its axle), or empty space (which gets a new pulley). A pulley can carry several belts, and the moving stripes on belts and ropes show which way they run.
+To add a belt, press + Belt and click its two ends. Each end can be a belt wheel, a gear or a motor (which gets a wheel on its axle), or empty space (which gets a new wheel). A wheel can carry several belts, and the moving stripes on belts and ropes show which way they run.
+
+Click the rope drum to change its size. The same popup also sizes the belt wheel or gear on the drum's axle. Click a pulley block to change the number of rope lines (1 to 6) and the size of its wheels.
 
 Choose from four motors, from a 9 g Arduino servo to a factory motor, and set the power with the dial. Several motors can drive the same machine, and their strength adds up.
 
