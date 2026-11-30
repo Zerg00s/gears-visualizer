@@ -12,6 +12,8 @@ The whole app is one file, `index.html`. It needs no build step, no install and 
 
 Drag gears, double gears, pulleys and motors onto the canvas. Gears snap together when their teeth touch, and dropping a part on another part's center puts both on one axle. Click any part to resize it, copy it or remove it.
 
+To add a belt, press + Belt and click its two ends. Each end can be a pulley, a gear or a motor (which gets a pulley on its axle), or empty space (which gets a new pulley). A pulley can carry several belts, and the moving stripes on belts and ropes show which way they run.
+
 Choose from four motors, from a 9 g Arduino servo to a factory motor, and set the power with the dial. Several motors can drive the same machine, and their strength adds up.
 
 Lift, pull or push a feather, an apple, a 4 kg kettlebell, a person or a 1,200 kg car. Every load is drawn at its real size, and the machine moves out of the way so the load never runs into it.
@@ -57,6 +59,29 @@ On small screens the info card folds into a compact summary with a Details butto
 | Zoom | Scroll wheel or the − / + buttons | Pinch |
 | Start or stop the motor | Space or ▶ Start | ▶ Start |
 | Delete the selected parts | Delete | 🗑 in the popup |
+
+## The formula
+
+Press "How is max load worked out?" in the info card to see the formula with your machine's numbers plugged in. You can also type in a mass to see the gearing or motor torque it would take to move it.
+
+| Formula | What it gives |
+|---|---|
+| F<sub>max</sub> = τ · i · η · n / r | The biggest force at the load, in newtons |
+| m<sub>max</sub> = F<sub>max</sub> / (μ · g) | The biggest mass, in kg |
+| i = μ · m · g · r / (τ · η · n) | The gearing needed to move mass m with a given motor |
+| τ = μ · m · g · r / (i · η · n) | The motor torque needed with a given gearing |
+
+The letters stand for:
+
+- τ is the motor's stall torque (N·m) times the power setting.
+- i is the gearing: motor turns per drum turn.
+- η is the efficiency: 0.98 per gear mesh and 0.96 per belt.
+- n is the number of rope lines (lift only).
+- r is the drum radius in meters.
+- μ is 1 for lifting, 0.05 for pulling on wheels and 0.4 for pushing.
+- g is 9.81 m/s².
+
+For example, lifting 1 t with a 24 mm drum takes 1000 × 9.81 × 0.012 = 118 N·m at the drum. With a 1 N·m motor and about 0.9 efficiency, that means at least 131 : 1 gearing. These are stall figures, so plan on about twice that for a load that keeps moving.
 
 ## How the physics works
 

@@ -21,6 +21,10 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .add{top:12px;left:12px;display:flex;gap:6px;padding:6px;align-items:center}
 .add .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-left:2px}
 .add .seg.emoji button{font-size:15px;padding:3px 7px}
+.add .btn.on{background:#fff1e4;border-color:#e0741c;color:#b4541a;font-weight:600}
+.hint{display:none;top:66px;left:12px;padding:7px 8px 7px 12px;align-items:center;gap:10px;font-size:13px;color:#8a4310;border-color:#f0c9a6;background:#fff8f1}
+.hint.show{display:flex}
+.hint .btn{padding:3px 10px}
 .btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px}
 .btn:hover{background:#f3f6fb}
 .info{top:12px;right:12px;width:370px;padding:12px 14px}
@@ -79,6 +83,24 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .pop .btn{padding:3px 9px}
 .pop b{min-width:60px;text-align:center;font-size:13px}
 .help{position:absolute;left:14px;top:66px;font-size:12px;color:var(--muted);pointer-events:none;max-width:270px}
+.fxbtn{display:block;margin-top:8px;width:100%;border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px;font-size:12px;color:var(--accent)}
+.fxbtn:hover{background:var(--soft)}
+.modal{display:none;position:fixed;inset:0;background:rgba(20,28,40,.35);z-index:50;align-items:center;justify-content:center;padding:16px}
+.modal.show{display:flex}
+.modal .card{background:#fff;border-radius:14px;box-shadow:0 10px 40px rgba(20,30,50,.25);max-width:640px;width:100%;max-height:100%;overflow:auto;padding:18px 20px;position:relative}
+.modal h2{font-size:17px;margin:0 0 4px}.modal h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:16px 0 6px}
+.modal .x{position:absolute;top:10px;right:10px;border:0;background:none;font-size:20px;color:var(--muted)}
+.modal p{margin:4px 0;color:#3a4252;font-size:13px}
+.eq{font:15px/1.5 "Cambria Math","Cambria",Georgia,serif;background:#f6f8fb;border-radius:8px;padding:8px 12px;margin:6px 0;overflow-x:auto;white-space:nowrap}
+.eq small{font:12px system-ui;color:var(--muted);margin-left:8px}
+.eq .ans{color:#11713b;font-weight:700}
+.vars{width:100%;border-collapse:collapse;font-size:12.5px}
+.vars td{padding:3px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.vars td:first-child{font:italic 15px "Cambria Math",Georgia,serif;width:34px;text-align:center}
+.vars td:last-child{text-align:right;white-space:nowrap;color:#2f5fb8;font-weight:600}
+.solve{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
+.solve input{width:110px;font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:8px}
+.note{font-size:12px!important;color:#5a4a1a!important;background:#fff8e6;border-radius:8px;padding:7px 10px}
 .more{display:none;margin-top:8px;width:100%;border:0;background:#f6f8fb;border-radius:8px;padding:5px;font-size:12px;color:var(--muted)}
 /* ---------- small screens (phones) ---------- */
 @media (max-width:700px){
@@ -93,6 +115,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   .add .btn{padding:5px 9px;white-space:nowrap}
   #zoomFit{min-width:48px!important}
   .help{display:none}
+  .hint{top:auto;bottom:100px;left:8px;right:8px;font-size:12.5px}
   .info{top:56px;left:8px;right:8px;width:auto;padding:8px 10px}
   .dial{gap:10px;padding-bottom:6px;margin-bottom:6px}
   .dial svg{width:76px;height:44px}
@@ -100,7 +123,8 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
   .status{font-size:13.5px}
   .effort{margin-top:6px}
   .more{display:block}
-  .info:not(.open) #gearing,.info:not(.open) #tip{display:none}
+  .info:not(.open) #gearing,.info:not(.open) #tip,.info:not(.open) #fxBtn{display:none}
+  .modal{padding:6px}.modal .card{padding:14px}
   .tile .v{font-size:14.5px}
   .dock{left:0;right:0;bottom:0;transform:none;border-radius:12px 12px 0 0;overflow-x:auto;scrollbar-width:none;gap:12px;padding:6px 8px}
   .dock .btn{padding:5px 10px}
@@ -122,6 +146,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
     <button class="btn" id="addGear">+ Gear</button>
     <button class="btn" id="addDouble" title="A big and a small gear joined on one axle (compound gear)">+ Double gear</button>
     <button class="btn" id="addPulley">+ Pulley</button>
+    <button class="btn" id="addBelt" title="Join two pulleys, gears or motors with a belt">+ Belt</button>
     <button class="btn" id="addMotor">+ Motor</button>
     <span style="width:1px;background:var(--line);margin:2px 4px"></span>
     <span class="lbl" title="Show everyday things at real size">Compare</span><div class="seg emoji" id="refSeg"></div>
@@ -130,6 +155,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
     <button class="btn" id="zoomFit" title="Reset view" style="min-width:62px">100%</button>
     <button class="btn" id="zoomIn" title="Zoom in">+</button>
   </div>
+  <div class="float hint" id="beltHint"><span></span><button class="btn" id="beltCancel">Cancel</button></div>
   <div class="float info">
     <div class="dial">
       <svg id="dialSvg" viewBox="0 0 140 80" width="130" height="74" title="Drag to set motor power">
@@ -144,7 +170,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
     <button class="more" id="infoMore">Details ▾</button>
     <div class="panel" id="gearing"></div>
     <div class="tip" id="tip"></div>
+    <button class="fxbtn" id="fxBtn" title="The formula behind the max load, with your numbers">ƒ How is max load worked out?</button>
   </div>
+  <div class="modal" id="fx"><div class="card"><button class="x" id="fxClose" title="Close">×</button><div id="fxBody"></div></div></div>
   <div class="float dock">
     <div class="grp"><button class="btn run" id="runBtn" title="Start / stop the motor (Space)">■ Stop</button><button class="btn" id="resetBtn" title="Put the load back where it started">↺ Reset load</button></div>
     <div class="grp"><span>Motor</span><div class="seg" id="motorSeg"></div></div>
@@ -184,7 +212,7 @@ const GEAR_COLORS = {10:'#f6c9a8',15:'#e9e39b',20:'#c8e3a6',30:'#a6d4e6',40:'#cb
 
 /* ---------------- state ---------------- */
 let parts = [], belts = [], nextId = 1;
-let selected = null, placing = null, beltFrom = null, drag = null, multi = [], boxSel = null;
+let selected = null, placing = null, beltFrom = null, beltMode = false, drag = null, multi = [], boxSel = null;
 let throttle = 1, motorOn = true, motorAngle = 0, omega = 0,timeScale = 0.25, example = 0, sys = null, sim = {};
 const cam = {x:0, y:0, z:1};
 const view = {W:800, H:600, floor:570, dpr:1}, mouse = {x:-999, y:-999};
@@ -281,11 +309,11 @@ function loadGeom(L){
   if(L.job === 'lift'){
     let cx, minTop;
     if(L.lines === 1){ g.ropeX = cx = L.x + r; minTop = L.y + r + 18; }
-    else { g.bw = 14 + 9*L.lines; g.bx = cx = L.x + r + 40 + g.bw/2; g.fy = L.y - r + 14; minTop = g.fy + 60; }
+    else { g.bw = 14 + 18*L.lines; g.bx = cx = L.x + r + 40 + g.bw/2; g.fy = L.y - r + 14; minTop = g.fy + 70 + g.bw/L.lines; }
     g.top = Math.max(minTop, machineBottom(cx - w/2, cx + w/2) + 24);   // it stops below the machine
     g.room = floor - h - g.top; g.sMax = Math.max(0, g.room);
     g.box = {x:cx - w/2, y:floor - h - clamp(L.s,0,g.sMax), w, h};
-    if(L.lines > 1) g.my = g.box.y - 14;
+    if(L.lines > 1) g.my = g.box.y - 20 - (g.bw - 14)/(L.lines - 1)/2;
   } else if(L.job === 'pull'){
     g.ropeY = L.y - r;
     const y0 = g.ropeY - h/2, y1 = g.ropeY + h/2;
@@ -325,8 +353,8 @@ function drawKettlebell(b){
   gr.addColorStop(0, '#6b778a'); gr.addColorStop(1, '#2b3240');
   ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill();
   ctx.fillStyle = '#2b3240'; ctx.fillRect(cx - r*.55, b.y + b.h - r*.12, r*1.1, r*.12);
-  ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = `700 ${r*.5}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('4', cx, cy + r*.08);
+  ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = `700 ${r*.36}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('4 KG', cx, cy + r*.08);
 }
 function drawObject(o, b){
   if(o.draw) return o.draw(b);
@@ -467,11 +495,14 @@ function draw(){
     ctx.fillStyle = 'rgba(47,111,236,.07)'; ctx.fillRect(x, y, w, h);
     ctx.strokeStyle = '#2f6fec'; ctx.lineWidth = 1/cam.z; ctx.setLineDash([5/cam.z, 4/cam.z]); ctx.strokeRect(x, y, w, h); ctx.setLineDash([]); ctx.lineWidth = 1;
   }
-  if(beltFrom){
-    ring(beltFrom, '#e0741c');
-    const h = hitTest(mouse.x, mouse.y); if(h && h.type === 'pulley' && h !== beltFrom) ring(h, '#e0741c');
-    ctx.setLineDash([6,5]); ctx.strokeStyle = '#e0741c'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(beltFrom.x, beltFrom.y); ctx.lineTo(mouse.x, mouse.y); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
+  if(beltMode){
+    const h = beltTarget(hitTest(mouse.x, mouse.y), mouse.x, mouse.y);
+    if(h && (!beltFrom || !sameAxle(h, beltFrom))) ring(h, '#e0741c');
+    if(beltFrom){
+      ring(beltFrom, '#e0741c');
+      ctx.setLineDash([6/cam.z,5/cam.z]); ctx.strokeStyle = '#e0741c'; ctx.lineWidth = 2/cam.z;
+      ctx.beginPath(); ctx.moveTo(beltFrom.x, beltFrom.y); ctx.lineTo(mouse.x, mouse.y); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
+    }
   }
   if(sys.jam && sys.jamAt){ ctx.strokeStyle = '#d64040'; ctx.lineWidth = 3; ctx.setLineDash([5,4]); ctx.beginPath(); ctx.arc(sys.jamAt.x, sys.jamAt.y, outerR(sys.jamAt)+6, 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1; }
   if(placing){ ctx.globalAlpha = .5; for(const g of [...placing.parts].sort((a,b) => (a.layer||0) - (b.layer||0))) if(g.type === 'motor'){ drawMotorBody(g); drawMotorShaft(g); } else drawWheel(g); ctx.globalAlpha = 1; }
@@ -627,6 +658,13 @@ function drawWheel(p){
     ctx.strokeStyle = '#4d5a6e'; ctx.lineWidth = 1.2;
     ctx.fillStyle = drum ? '#d8c09c' : '#cfd6e0'; ctx.beginPath(); ctx.arc(x,y,r+3,0,7); ctx.fill(); ctx.stroke();
     ctx.fillStyle = drum ? '#b8996b' : '#aeb8c6'; ctx.beginPath(); ctx.arc(x,y,r-1,0,7); ctx.fill();
+    if(drum){                                     // rope wound on the drum
+      const w = ropeW();
+      ctx.lineWidth = w*1.25; ctx.strokeStyle = ROPE[0]; ctx.beginPath(); ctx.arc(x, y, r + 1, 0, 7); ctx.stroke();
+      ctx.lineWidth = w*.75; ctx.strokeStyle = ROPE[1]; ctx.setLineDash([w*.9, w*.9]); ctx.lineDashOffset = -ang*(r + 1);
+      ctx.beginPath(); ctx.arc(x, y, r + 1, 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.lineDashOffset = 0;
+      ctx.strokeStyle = '#4d5a6e'; ctx.lineWidth = 1.2;
+    }
     ctx.fillStyle = drum ? '#e8d6b8' : '#e4e9ef'; ctx.beginPath(); ctx.arc(x,y,Math.max(4,r-5),0,7); ctx.fill(); ctx.stroke();
     ctx.strokeStyle = drum ? '#8a6b40' : '#6b778a'; ctx.lineWidth = Math.max(2, r*.08);
     for(let i=0;i<3;i++){ const a = ang + i*2*Math.PI/3; ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+(r-6)*Math.cos(a), y+(r-6)*Math.sin(a)); ctx.stroke(); }
@@ -762,23 +800,61 @@ function drawBelt(bl){
   ctx.strokeStyle = '#8b93a1'; ctx.lineWidth = 2; ctx.setLineDash([7,9]); ctx.lineDashOffset = (a.ang || 0)*ra; ctx.stroke();
   ctx.setLineDash([]); ctx.lineDashOffset = 0; ctx.lineWidth = 1;
 }
+const ROPE = ['#7a5a2e', '#b58d55'];
+const ropeW = () => Math.max(2.5, 1.6/cam.z);
+// a rope along points; 'run' is how far it has moved (mm), so the twist stripes slide along it
+function rope(pts, run){
+  const w = ropeW();
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); if(typeof pts === 'function') pts(); else { ctx.moveTo(...pts[0]); for(const q of pts.slice(1)) ctx.lineTo(...q); }
+  ctx.strokeStyle = ROPE[0]; ctx.lineWidth = w; ctx.stroke();
+  ctx.strokeStyle = ROPE[1]; ctx.lineWidth = w*.55; ctx.setLineDash([w*.9, w*.9]); ctx.lineDashOffset = run; ctx.stroke();
+  ctx.setLineDash([]); ctx.lineDashOffset = 0; ctx.lineCap = 'butt'; ctx.lineJoin = 'miter'; ctx.lineWidth = 1;
+}
+function hook(x, y, side){            // a small metal hook joining the rope to the load
+  const w = ropeW();
+  ctx.strokeStyle = '#4d5a6e'; ctx.lineWidth = w*.8; ctx.beginPath();
+  if(side) ctx.arc(x + w*1.6, y, w*1.6, Math.PI*.2, Math.PI*1.8, true); else ctx.arc(x, y + w*1.6, w*1.6, -Math.PI*.3, Math.PI*1.3, true);
+  ctx.stroke(); ctx.lineWidth = 1;
+}
+function sheave(x, y, r, a){
+  ctx.fillStyle = '#e4e9ef'; ctx.strokeStyle = '#4d5a6e'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = '#6b778a'; ctx.lineWidth = Math.max(1, r*.18);
+  for(let i = 0; i < 2; i++){ const t = a + i*Math.PI/2; ctx.beginPath(); ctx.moveTo(x - r*.8*Math.cos(t), y - r*.8*Math.sin(t)); ctx.lineTo(x + r*.8*Math.cos(t), y + r*.8*Math.sin(t)); ctx.stroke(); }
+  ctx.fillStyle = '#4d5a6e'; ctx.beginPath(); ctx.arc(x, y, Math.max(1, r*.22), 0, 7); ctx.fill(); ctx.lineWidth = 1;
+}
 function drawLoad(L){
   const g = loadGeom(L), r = R(L); L._box = g.box;
   ctx.strokeStyle = '#7a5a2e'; ctx.lineWidth = 2;
+  const s = L.s || 0;
   if(L.job === 'lift'){
-    if(L.lines === 1){ ctx.beginPath(); ctx.moveTo(g.ropeX, L.y); ctx.lineTo(g.ropeX, g.box.y-4); ctx.stroke(); }
+    if(L.lines === 1){ rope([[g.ropeX + 1, L.y], [g.ropeX + 1, g.box.y - 6]], s); hook(g.ropeX + 1, g.box.y - 6); }
     else {
       const n = L.lines, bx = g.bx, bw = g.bw, fy = g.fy, my = g.my, xs = i => bx - bw/2 + 7 + i*(bw-14)/(n-1);
       ctx.strokeStyle = '#6b778a'; ctx.beginPath(); ctx.moveTo(bx, fy-9); ctx.lineTo(bx, fy-34); ctx.stroke();
       ctx.fillStyle = '#6b778a'; ctx.fillRect(bx-24, fy-40, 48, 6);
-      ctx.strokeStyle = '#7a5a2e';
-      ctx.beginPath(); ctx.moveTo(L.x, L.y-r); ctx.lineTo(xs(0), L.y-r); ctx.lineTo(xs(0), fy); ctx.stroke();
-      for(let i=0;i<n;i++){ ctx.beginPath(); ctx.moveTo(xs(i), fy+6); ctx.lineTo(xs(i), my); ctx.stroke(); }
-      for(const yy of [fy, my]){ ctx.fillStyle = '#cfd6e0'; ctx.strokeStyle = '#4d5a6e'; ctx.lineWidth = 1.2; ctx.beginPath(); roundRect(bx-bw/2, yy-9, bw, 18, 7); ctx.fill(); ctx.stroke(); }
-      ctx.strokeStyle = '#7a5a2e'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx, my+9); ctx.lineTo(bx, g.box.y-4); ctx.stroke();
+      // one rope: from the drum, down and around the bottom sheaves, up and over the top ones, tied to the top block
+      const gap = (bw - 14)/(n - 1), sr = gap/2, w = ropeW();
+      const plate = (yy, hang) => { ctx.fillStyle = '#9aa6b6'; ctx.strokeStyle = '#4d5a6e'; ctx.lineWidth = 1.2; ctx.beginPath(); roundRect(bx - bw/2, yy - sr - 5, bw, 2*sr + 10 + hang, 6); ctx.fill(); ctx.stroke(); };
+      plate(fy, 0); plate(my, 6);
+      const bottoms = [], tops = [];
+      for(let i = 0; i + 1 < n; i++) (i % 2 ? tops : bottoms).push(i);
+      for(const i of bottoms) sheave((xs(i) + xs(i + 1))/2, my, sr - w/2, -s*(n - i)/sr);
+      for(const i of tops) sheave((xs(i) + xs(i + 1))/2, fy, sr - w/2, s*(n - i)/sr);
+      rope(() => {
+        ctx.moveTo(L.x, L.y - r - 1); ctx.lineTo(xs(0), L.y - r - 1);
+        for(let i = 0; i < n; i++){
+          const down = i % 2 === 0, cx = (xs(i) + xs(i + 1))/2;
+          if(i === n - 1){ ctx.lineTo(xs(i), fy); break; }           // last line is tied to the top block
+          if(down){ ctx.lineTo(xs(i), my); ctx.arc(cx, my, sr, Math.PI, 0, true); }
+          else { ctx.lineTo(xs(i), fy); ctx.arc(cx, fy, sr, Math.PI, 0); }
+        }
+      }, s*n);
+      ctx.fillStyle = '#4d5a6e'; ctx.beginPath(); ctx.arc(xs(n - 1), fy, w*.9, 0, 7); ctx.fill();   // knot
+      ctx.lineWidth = 2; rope([[bx, my + sr + 11], [bx, g.box.y - 6]], 0); hook(bx, g.box.y - 6);
     }
   } else if(L.job === 'pull'){
-    ctx.beginPath(); ctx.moveTo(L.x, g.ropeY); ctx.lineTo(g.box.x, g.ropeY); ctx.stroke();
+    rope([[L.x, g.ropeY - 1], [g.box.x - 5, g.ropeY - 1]], s); hook(g.box.x - 5, g.ropeY - 1, true);
     ctx.strokeStyle = '#9aa3b0'; ctx.beginPath(); ctx.moveTo(g.start - g.sMax - 10, g.shelfY); ctx.lineTo(g.start + g.w + 30, g.shelfY); ctx.stroke();
   } else {
     // floor for the box, starting where the box starts
@@ -952,9 +1028,16 @@ cv.addEventListener('pointerdown', e => {
     const first = placing.parts[placing.parts.length-1]; alignMotors(placing.parts); placing = null; select(first); return;
   }
   const hit = hitTest(x, y);
-  if(beltFrom){
-    if(hit && hit.type === 'pulley' && hit !== beltFrom && !sameAxle(hit, beltFrom)) belts.push({a:beltFrom.id, b:hit.id});
-    beltFrom = null; select(hit); return;
+  if(beltMode){
+    if(!beltTarget(hit, x, y)) return;                     // the load itself can't take a belt
+    const end = beltEnd(hit, x, y);
+    if(!beltFrom){ beltFrom = end; beltUI(); return; }
+    if(sameAxle(end, beltFrom)) return;                    // same axle: wait for a real second end
+    const a = beltFrom, before = new Set(sys.k.keys());
+    if(!belts.some(b => (b.a === a.id && b.b === end.id) || (b.a === end.id && b.b === a.id)))
+      trackChange('Belt added', () => belts.push({a:a.id, b:end.id}));
+    alignMotors(motors().filter(m => !before.has(m.id)));
+    endBelt(); select(end); return;
   }
   if(hit && multi.includes(hit)){
     if(e.shiftKey){ setMulti(multi.filter(q => !axleGroup(hit).includes(q))); return; }   // shift-click removes from the selection
@@ -995,7 +1078,7 @@ cv.addEventListener('pointermove', e => {
     return;
   }
   const h = hitTest(x, y);
-  cv.style.cursor = beltFrom ? (h && h.type === 'pulley' ? 'pointer' : 'crosshair') : h ? 'grab' : 'default';
+  cv.style.cursor = beltMode ? (h && h.type !== 'load' ? 'pointer' : 'crosshair') : h ? 'grab' : 'default';
 });
 cv.addEventListener('pointerup', () => {
   if(drag) alignMotors(drag.multi ? multi : drag.group);
@@ -1010,7 +1093,9 @@ cv.addEventListener('pointerup', () => {
   drag = null; if(pan){ pan = null; cv.style.cursor = 'default'; } });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 window.addEventListener('keydown', e => {
-  if(e.key === 'Escape'){ placing = null; beltFrom = null; select(null); }
+  if(e.target.tagName === 'INPUT') return;                 // typing in a field
+  if(e.key === 'Escape' && $('#fx').classList.contains('show')) return $('#fx').classList.remove('show');
+  if(e.key === 'Escape'){ placing = null; endBelt(); select(null); }
   if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a'){ e.preventDefault(); setMulti([...parts]); }
   if((e.key === 'Delete' || e.key === 'Backspace') && multi.length) removeMany();
   if(e.key === ' ' && e.target.tagName !== 'BUTTON'){ e.preventDefault(); setMotor(!motorOn); }
@@ -1023,7 +1108,7 @@ function alignMotors(list){
   setThrottle(throttle);   // refresh the watts readout
 }
 function startPlacing(list){
-  beltFrom = null; select(null);
+  endBelt(); select(null);
   const x = mouse.x > 0 ? mouse.x : view.W/2, y = mouse.y > 0 ? mouse.y : view.H/2;
   placing = {parts:list.map(t => ({...t, ang:0, x, y}))};
 }
@@ -1031,6 +1116,30 @@ function removePart(p){ parts = parts.filter(q => q !== p); sys = buildSystem();
 $('#addGear').onclick = () => startPlacing([{type:'gear', teeth:20}]);
 $('#addDouble').onclick = () => startPlacing([{type:'gear', teeth:40, layer:0}, {type:'gear', teeth:10, layer:1}]);
 $('#addPulley').onclick = () => startPlacing([{type:'pulley', r:30}]);
+$('#addBelt').onclick = () => { if(beltMode) return endBelt(); placing = null; select(null); beltMode = true; beltFrom = null; beltUI(); };
+$('#beltCancel').onclick = () => endBelt();
+// ---- adding belts: click two ends; each end can be a pulley, a gear or motor (gets a pulley on its axle) or empty space (new pulley) ----
+function beltTarget(hit, x, y){
+  if(!hit) return {x, y};
+  if(hit.type === 'load' && hit._box && inBox(hit._box, x, y)) return null;
+  return axleGroup(hit).find(q => q.type === 'pulley') || hit;
+}
+function beltEnd(hit, x, y){
+  if(hit && hit.type === 'pulley') return hit;
+  if(!hit){ const p = {type:'pulley', r:30, x, y:Math.min(y, view.floor - 40), ang:0, id:nextId++}; parts.push(p); return p; }
+  const ax = axleGroup(hit), have = ax.find(q => q.type === 'pulley'); if(have) return have;
+  const r = hit.type === 'gear' ? clamp(Math.round(R(hit)*.6/5)*5, 10, 60) : 20;
+  const p = {type:'pulley', r, x:hit.x, y:hit.y, ang:hit.ang || 0, layer:Math.max(0, ...ax.map(q => q.layer || 0)) + 1, id:nextId++};
+  parts.push(p); sys = buildSystem(); return p;
+}
+function beltUI(){
+  $('#addBelt').classList.toggle('on', beltMode);
+  $('#beltHint').classList.toggle('show', beltMode);
+  $('#beltHint span').textContent = beltFrom
+    ? 'Now click where the belt goes: another pulley, gear, motor or empty space.'
+    : 'Click the first end of the belt: a pulley, a gear, a motor or empty space.';
+}
+function endBelt(){ beltMode = false; beltFrom = null; beltUI(); }
 $('#addMotor').onclick = () => startPlacing([{type:'motor', motor:selMotor()?.motor || 'tiny', dir:selMotor()?.dir || 1}]);
 
 /* ---------------- small popup over the selected part ---------------- */
@@ -1060,14 +1169,15 @@ function select(p){
     pop.classList.add('show'); return;
   }
   if(!p || (p.type !== 'gear' && p.type !== 'pulley' && !isDrum)){ pop.classList.remove('show'); return; }
-  const hasBelt = belts.some(b => b.a === p.id || b.b === p.id);
+  const nBelts = belts.filter(b => b.a === p.id || b.b === p.id).length;
   pop.innerHTML = isDrum
     ? `<button class="btn" data-a="minus">−</button><b>${p.job === 'push' ? `Pinion ${p.pin || PIN_N} teeth · Ø${fmt(2*R(p))} mm` : `Drum Ø${2*R(p)} mm`}</b><button class="btn" data-a="plus">+</button>`
       + (p.job === 'push' ? `<span style="width:1px;align-self:stretch;background:var(--line);margin:2px 3px"></span><button class="btn" data-a="rminus">−</button><b title="How far the bar can push">Bar travel ${lenTxt(p.travel || RACK_DEFAULT)}</b><button class="btn" data-a="rplus">+</button>` : '')
     : p.type === 'gear'
     ? `<button class="btn" data-a="minus">−</button><b title="Diameter where the teeth mesh (pitch). Tip to tip: Ø${2*(R(p)+ADD)} mm">${p.teeth} teeth · Ø${fmt(2*R(p))} mm</b><button class="btn" data-a="plus">+</button><button class="btn" data-a="dup" title="Duplicate">⧉ Copy</button><button class="btn" data-a="del" title="Remove">🗑</button>`
     : `<button class="btn" data-a="minus">−</button><b>Ø${2*p.r} mm</b><button class="btn" data-a="plus">+</button>`
-      + (hasBelt ? `<button class="btn" data-a="unbelt">Cut belt</button>` : `<button class="btn" data-a="belt">🔗 Belt to…</button>`)
+      + `<button class="btn" data-a="belt" title="Run a belt from this pulley to another part">🔗 Belt to…</button>`
+      + (nBelts ? `<button class="btn" data-a="unbelt" title="Remove the belts on this pulley">✂ Cut ${nBelts > 1 ? nBelts + ' belts' : 'belt'}</button>` : '')
       + `<button class="btn" data-a="dup" title="Duplicate">⧉ Copy</button><button class="btn" data-a="del" title="Remove">🗑</button>`;
   pop.classList.add('show');
 }
@@ -1089,8 +1199,8 @@ $('#pop').addEventListener('click', e => {
     for(const q of g){ q.x = nx; q.y = ny; q.layer = q.layer || 0; }
     return;
   }
-  if(a === 'belt'){ beltFrom = p; $('#pop').classList.remove('show'); return; }
-  if(a === 'unbelt') belts = belts.filter(b => b.a !== p.id && b.b !== p.id);
+  if(a === 'belt'){ beltMode = true; beltFrom = p; beltUI(); $('#pop').classList.remove('show'); return; }
+  if(a === 'unbelt'){ trackChange('Belt cut', () => { belts = belts.filter(b => b.a !== p.id && b.b !== p.id); }); return select(p); }
   if(a === 'rplus' || a === 'rminus'){
     const cur = p.travel || RACK_DEFAULT, i = RACK_SIZES.indexOf(cur);
     p.travel = RACK_SIZES[clamp((i < 0 ? 2 : i) + (a === 'rplus' ? 1 : -1), 0, RACK_SIZES.length - 1)];
@@ -1237,6 +1347,68 @@ const gear = (t, x, y, layer=0) => { const p = {type:'gear', id:nextId++, teeth:
 const pulley = (r, x, y) => { const p = {type:'pulley', id:nextId++, r, x, y, ang:0}; parts.push(p); return p; };
 const motor = (m, x, y) => { const p = {type:'motor', id:nextId++, motor:m, dir:1, x, y, ang:0}; parts.push(p); return p; };
 const load = (x, y, job, o, lines=1) => { const p = {type:'load', id:nextId++, x, y, job, obj:o, lines, s:0, ang:0}; parts.push(p); return p; };
+
+/* ---------------- the formula, with this machine's numbers ---------------- */
+const sig = (x, d = 3) => !isFinite(x) ? '∞' : Math.abs(x) >= 1000 ? Math.round(x).toLocaleString() : (+x.toPrecision(d)).toLocaleString();
+function machineNumbers(){
+  const S = sys, L = S && S.load;
+  if(!S || !S.motor || !L || S.jam || !S.k.has(L.id)) return null;
+  let tau = 0, slope = 0;
+  for(const q of S.motors){ const mq = MOTORS[q.motor], k = S.k.get(q.id); tau += k*q.dir*mq.stall*throttle; slope += k*k*mq.stall/(mq.rpm*2*Math.PI/60); }
+  tau = Math.abs(tau);
+  const meshes = S.path.filter(k => k === 'mesh').length, beltsN = S.path.filter(k => k === 'belt').length;
+  return {tau, w0:tau/slope, i:1/Math.abs(S.k.get(L.id)), eta:S.eta, meshes, beltsN, r:R(L)*MM,
+          n:L.job === 'lift' ? L.lines : 1, mu:L.job === 'lift' ? 1 : JOBS[L.job].mu, job:L.job, m:obj(L).m, nm:S.motors.length,
+          motorName:MOTORS[S.motor.motor].full, stall:MOTORS[S.motor.motor].stall};
+}
+let fxMass = 1000;
+function fxRender(){
+  const N = machineNumbers(), g = GRAV;
+  let h = `<h2>How the max load is worked out</h2>
+  <p>The motor's twist (torque) is multiplied by the gearing, a little is lost in each gear and belt, and the drum turns that twist into a straight pull on the rope.</p>
+  <h3>The formula</h3>
+  <div class="eq">F<sub>max</sub> = τ · i · η · n / r <small>biggest force at the load (newtons)</small></div>
+  <div class="eq">m<sub>max</sub> = F<sub>max</sub> / (μ · g) <small>biggest mass (kg)</small></div>
+  <p>Turned around, to design a machine for a mass <i>m</i>:</p>
+  <div class="eq">i = μ · m · g · r / (τ · η · n) <small>gearing you need for a motor you have</small></div>
+  <div class="eq">τ = μ · m · g · r / (i · η · n) <small>motor torque you need for gearing you have</small></div>
+  <div class="eq">v = ω<sub>0</sub> · r / (i · n) · (1 − F / F<sub>max</sub>) <small>how fast it moves (m/s)</small></div>
+  <h3>The letters${N ? ' and your machine now' : ''}</h3>
+  <table class="vars">
+   <tr><td>τ</td><td>Motor torque at full stall, times the power setting (N·m). Several motors on one machine add up.</td><td>${N ? sig(N.tau) + ' N·m' : ''}</td></tr>
+   <tr><td>i</td><td>Gearing: how many times the motor turns for one turn of the drum. Multiply the ratio of every gear pair and belt.</td><td>${N ? sig(N.i) + ' : 1' : ''}</td></tr>
+   <tr><td>η</td><td>Efficiency: 0.98 for each gear mesh, 0.96 for each belt, multiplied together.</td><td>${N ? sig(N.eta) : ''}</td></tr>
+   <tr><td>n</td><td>Rope lines in a pulley block (lift only; 1 for pull and push).</td><td>${N ? N.n : ''}</td></tr>
+   <tr><td>r</td><td>Radius of the drum, or of the pinion when pushing (meters).</td><td>${N ? sig(N.r) + ' m' : ''}</td></tr>
+   <tr><td>μ</td><td>1 for lifting. Friction when pulling on wheels (0.05) or pushing a sliding load (0.4).</td><td>${N ? N.mu : ''}</td></tr>
+   <tr><td>g</td><td>Gravity.</td><td>9.81 m/s²</td></tr>
+   <tr><td>ω<sub>0</sub></td><td>Motor top speed with no load (radians per second = rpm × 2π / 60).</td><td>${N ? sig(N.w0) + ' rad/s' : ''}</td></tr>
+  </table>`;
+  if(N){
+    const F = N.tau*N.i*N.eta*N.n/N.r, mm = F/(N.mu*g);
+    h += `<h3>Your numbers plugged in</h3>
+    <div class="eq">F<sub>max</sub> = ${sig(N.tau)} × ${sig(N.i)} × ${sig(N.eta)} × ${N.n} / ${sig(N.r)} = <span class="ans">${sig(F)} N</span></div>
+    <div class="eq">m<sub>max</sub> = ${sig(F)} / (${N.mu} × 9.81) = <span class="ans">${kgTxt(mm)}</span></div>`;
+    const m = fxMass, need = N.mu*m*g*N.r/N.n;                 // torque the drum must give
+    const iNeed = need/(N.tau*N.eta), tNeed = need/(N.i*N.eta), stages = Math.max(0, Math.ceil(Math.log(iNeed/N.i)/Math.log(4)));
+    const vNeed = N.w0*N.r/(iNeed*N.n)/2;
+    h += `<h3>Solve: what does it take?</h3>
+    <div class="solve">I need to ${N.job} <input id="fxMass" type="number" min="0.001" step="any" value="${m}"> kg with this drum${N.n > 1 ? ` and ${N.n} rope lines` : ''}.</div>
+    <div class="eq">Force: F = μ · m · g = ${N.mu} × ${sig(m)} × 9.81 = ${sig(N.mu*m*g)} N &nbsp;→&nbsp; drum torque F · r / n = ${sig(need)} N·m</div>
+    <p><b>Keep your motor${N.nm > 1 ? 's' : ''}</b> (τ = ${sig(N.tau)} N·m):</p>
+    <div class="eq">i = ${sig(need)} / (${sig(N.tau)} × ${sig(N.eta)}) = <span class="ans">${sig(iNeed)} : 1</span><small>${iNeed <= N.i ? 'your gearing is already enough' : `you have ${sig(N.i)} : 1, so about ${stages} more 4 : 1 gear pair${stages === 1 ? '' : 's'}`}</small></div>
+    <p><b>Keep your gearing</b> (i = ${sig(N.i)} : 1):</p>
+    <div class="eq">τ = ${sig(need)} / (${sig(N.i)} × ${sig(N.eta)}) = <span class="ans">${sig(tNeed)} N·m</span><small>${tNeed <= N.tau ? 'your motor is already strong enough' : `${sig(tNeed/N.stall)} × the ${N.motorName}'s ${sig(N.stall)} N·m`}</small></div>
+    <p class="note">These are stall numbers: at exactly F<sub>max</sub> the motor only holds the load and nothing moves. For a load that keeps moving, plan on about half: double <i>i</i> or <i>τ</i>. At half its stall torque the motor runs at half speed, so with the new gearing the load would move at about ${vNeed >= .01 ? sig(vNeed) + ' m/s' : sig(vNeed*1000) + ' mm/s'}. Every extra gear pair also costs 2% (η × 0.98).</p>`;
+  } else h += `<p class="note">Connect the motor to the drum to see your machine's numbers plugged in.</p>`;
+  $('#fxBody').innerHTML = h;
+  const inp = $('#fxMass');
+  if(inp) inp.onchange = () => { const v = +inp.value; if(v > 0){ fxMass = v; fxRender(); $('#fxMass').focus(); } };
+}
+$('#fxBtn').onclick = () => { fxRender(); $('#fx').classList.add('show'); };
+$('#fxClose').onclick = () => $('#fx').classList.remove('show');
+$('#fx').onclick = e => { if(e.target.id === 'fx') $('#fx').classList.remove('show'); };
+
 const EXAMPLES = [
   {name:'Gears', speed:.25, power:.4, tip:'A small gear turns a big one: slower but stronger. Try the kettlebell 🏋️.',
     build(cx, cy){ const a = gear(10, cx-150, cy); motor('tiny', a.x, a.y); const b = gear(60, a.x+175, cy); load(b.x, b.y, 'lift', 'apple').r = 6; }},
@@ -1260,7 +1432,7 @@ const SPEEDS = [[.1, '⅒×'], [.25, '¼×'], [.5, '½×'], [1, '1×'], [2, '2×
 function setSpeed(v){ timeScale = +v; seg($('#speedSeg'), SPEEDS, timeScale, setSpeed); }
 function loadExample(i, run = true){
   change = null; showChange();
-  parts = []; belts = []; placing = null; beltFrom = null; omega = 0; motorAngle = 0; example = i;
+  parts = []; belts = []; placing = null; endBelt(); omega = 0; motorAngle = 0; example = i;
   EXAMPLES[i].build(Math.round(view.W/2 - 100), Math.round(view.H*0.42));
   setSpeed(EXAMPLES[i].speed); setThrottle(EXAMPLES[i].power ?? 1);
   sys = buildSystem();
