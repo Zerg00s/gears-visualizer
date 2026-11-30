@@ -16,7 +16,7 @@ To add a belt, press + Belt and click its two ends. Each end can be a belt wheel
 
 Click the rope drum to change its size. The same popup also sizes the belt wheel or gear on the drum's axle. Click a pulley block to change the number of rope lines (1 to 6) and the size of its wheels.
 
-Choose from four motors, from a 9 g Arduino servo to a factory motor, and set the power with the dial. Several motors can drive the same machine, and their strength adds up.
+Choose from seven real motors, each drawn at its real size: an SG90 9 g servo, an N20 gear motor, a 280 hobby motor, a NEMA 17 stepper, a 775 drill motor, a 12 V car wiper motor and a 3 kW factory motor. Their torque and speed are typical datasheet figures. Set the power with the dial. Several motors can drive the same machine, and their strength adds up.
 
 Lift, pull or push a feather, an apple, a 4 kg kettlebell, a person or a 1,200 kg car. Every load is drawn at its real size, and the machine moves out of the way so the load never runs into it.
 

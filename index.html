@@ -82,6 +82,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .pop.show{display:flex}
 .pop .btn{padding:3px 9px}
 .pop b{min-width:60px;text-align:center;font-size:13px}
+.pop b.mname{text-align:left;padding:0 6px;line-height:1.15}.pop b.mname small{display:block;font-weight:400;font-size:11px;color:var(--muted)}
 .help{position:absolute;left:14px;top:66px;font-size:12px;color:var(--muted);pointer-events:none;max-width:270px}
 .fxbtn{display:block;margin-top:8px;width:100%;border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px;font-size:12px;color:var(--accent)}
 .fxbtn:hover{background:var(--soft)}
@@ -196,11 +197,14 @@ const PIN_N = 8, PIN_SIZES = [6, 8, 10, 12, 15, 20];
 const MESH_EFF = 0.98, BELT_EFF = 0.96, PLATE = 0.05, DRUM_R = 12, DRUM_SIZES = [6,12,20,30,45];
 const TEETH = [10,15,20,30,40,60], PULLEY_R = [10,15,20,30,50,80,120,160], SHEAVE_R = [10,15,20,30,45], SHEAVE_DEF = 15, LINES = [1,2,3,4,5,6];
 const MOTORS = {
-  // 9 g hobby servo (SG90 / FS90R, continuous-rotation): a tiny motor with its own gearbox inside -> slow but quite strong
-  micro:  {name:'Micro',  full:'9 g Arduino servo', stall:0.15, rpm:120, I:1e-6, size:.4, color:'#3f7fd9', can:'#bcd4f6', band:'#3f7fd9', servo:true},
-  tiny:   {name:'Tiny',   full:'Tiny toy motor', stall:0.012, rpm:9000,  I:4e-7, size:.7,  color:'#e0b43c', can:'#e2e6eb', band:'#f0d68e'},
-  medium: {name:'Medium', full:'Drill motor',    stall:0.8,   rpm:12000, I:3e-5, size:.9,  color:'#3a7d5c', can:'#d3e0d8', band:'#a5d6bb', feet:true},
-  strong: {name:'Strong', full:'Factory motor',  stall:40,    rpm:2900,  I:8e-3, size:1.2, color:'#3d4656', can:'#d6dce6', band:'#b3c9f2', feet:true, fins:true},
+  // stall torque (N·m) and no-load speed (rpm) are typical datasheet figures; R/D = body radius and length in mm
+  micro:   {name:'Servo',   full:'SG90 9 g servo',            spec:'4.8 V, continuous-rotation, built-in gearbox', stall:0.15, rpm:120,   I:1e-6,  servo:true, can:'#bcd4f6'},
+  n20:     {name:'N20',     full:'N20 gear motor 100:1',      spec:'6 V, 12 mm, metal gearbox',                    stall:0.24, rpm:320,   I:5e-6,  R:6,   D:36, draw:drawN20},
+  tiny:    {name:'280',     full:'280 hobby motor',           spec:'6 V brushed DC, 24 mm',                        stall:0.012, rpm:9000, I:4e-7,  R:12,  D:34, draw:draw280},
+  stepper: {name:'Stepper', full:'NEMA 17 stepper',           spec:'42 mm, 1.7 A, holding torque 0.45 N·m',        stall:0.45, rpm:600,   I:6e-6,  R:21,  D:48, draw:drawStepper},
+  medium:  {name:'775',     full:'775 drill motor',           spec:'18 V brushed DC, 42 mm',                       stall:0.8,  rpm:12000, I:3e-5,  R:21,  D:67, draw:draw775},
+  wiper:   {name:'Wiper',   full:'12 V car wiper motor',      spec:'worm gearbox inside, slow and very strong',    stall:18,   rpm:50,    I:5e-3,  R:40,  D:40, draw:drawWiper},
+  strong:  {name:'Factory', full:'3 kW factory motor',        spec:'400 V induction motor, frame IEC 100',         stall:40,   rpm:2900,  I:8e-3,  R:100, D:330, draw:drawFactory},
 };
 const OBJECTS = [            // real sizes in mm (1 px = 1 mm)
   {k:'feather', name:'Feather',    e:'🪶', m:0.005, w:45, h:180, draw:drawFeather},
@@ -761,12 +765,14 @@ function drawWheel(p){
     hub(x, y, Math.min(7, r*.35));
   }
 }
-const faceR = m => 11;   // size of the round motor drawn on the canvas
+// the shaft and its power ring, sized to the motor (a 12 mm N20 has a 3 mm shaft, a factory motor a thick one)
+const shaftR = m => MOTORS[m.motor].servo ? 3.5 : clamp(MOTORS[m.motor].R*.28, 2.2, 14);
+const faceR = m => shaftR(m) + 4;
 // The motor housing: a metal can seen at an angle, sitting behind the gears.
 const MOTOR_DIR = {x:-0.8, y:-0.6};
 function motorGeom(p){
   if(MOTORS[p.motor].servo){ const R = 9, D = 26; return {R, D, bx:p.x + MOTOR_DIR.x*D, by:p.y + MOTOR_DIR.y*D}; }   // ~real SG90 size
-  const sz = MOTORS[p.motor].size, R = 14 + 18*sz, D = 40 + 50*sz;
+  const R = MOTORS[p.motor].R, D = MOTORS[p.motor].D;
   return {R, D, bx:p.x + MOTOR_DIR.x*D, by:p.y + MOTOR_DIR.y*D};
 }
 function shade(hex, f){       // f > 0 lighter, f < 0 darker
@@ -794,84 +800,179 @@ function drawServoBody(p){                // the blue plastic box of a 9 g servo
   ctx.fillText('SG90', D*.55, 0);
   ctx.restore(); ctx.lineWidth = 1;
 }
+// ---- motors drawn at real size, seen from the front at an angle (the body runs up and to the left) ----
+const MD = MOTOR_DIR, MN = {x:-MOTOR_DIR.y, y:MOTOR_DIR.x};
+const at = (p, t, o = 0) => [p.x + MD.x*t + MN.x*o, p.y + MD.y*t + MN.y*o];
+const MANG = Math.atan2(MOTOR_DIR.y, MOTOR_DIR.x);
+// a round section of the body from depth t0 to t1 (draw the back sections first)
+function cyl(p, t0, t1, R, col){
+  const [ax, ay] = at(p, t0), [bx, by] = at(p, t1), m = (t0 + t1)/2;
+  const g = ctx.createLinearGradient(...at(p, m, R), ...at(p, m, -R));
+  g.addColorStop(0, shade(col, .5)); g.addColorStop(.4, col); g.addColorStop(1, shade(col, -.35));
+  ctx.fillStyle = g; ctx.strokeStyle = 'rgba(25,32,45,.35)'; ctx.lineWidth = Math.max(.6, R*.02);
+  ctx.beginPath(); ctx.moveTo(...at(p, t0, R)); ctx.lineTo(...at(p, t1, R));
+  ctx.arc(bx, by, R, MANG + Math.PI/2, MANG - Math.PI/2, true); ctx.lineTo(...at(p, t0, -R));
+  ctx.arc(ax, ay, R, MANG - Math.PI/2, MANG + Math.PI/2, true); ctx.closePath(); ctx.fill(); ctx.stroke();
+}
+// the round front face at depth t
+function face(p, t, R, col){
+  const [x, y] = at(p, t), g = ctx.createRadialGradient(x - R*.35, y - R*.35, R*.05, x, y, R);
+  g.addColorStop(0, shade(col, .55)); g.addColorStop(1, shade(col, -.12));
+  ctx.fillStyle = g; ctx.strokeStyle = 'rgba(25,32,45,.4)'; ctx.lineWidth = Math.max(.6, R*.02);
+  ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill(); ctx.stroke();
+}
+// a square section (stepper, gearbox): the outline of a w×h box from depth t0 to t1
+function box(p, t0, t1, w, h, col){
+  const pts = [];
+  for(const t of [t0, t1]) for(const [sx, sy] of [[-1,-1],[1,-1],[1,1],[-1,1]]){ const [x, y] = at(p, t); pts.push([x + sx*w/2, y + sy*h/2]); }
+  pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o, a, b) => (a[0]-o[0])*(b[1]-o[1]) - (a[1]-o[1])*(b[0]-o[0]), lo = [], hi = [];
+  for(const q of pts){ while(lo.length > 1 && cr(lo[lo.length-2], lo[lo.length-1], q) <= 0) lo.pop(); lo.push(q); }
+  for(const q of [...pts].reverse()){ while(hi.length > 1 && cr(hi[hi.length-2], hi[hi.length-1], q) <= 0) hi.pop(); hi.push(q); }
+  const hull = lo.slice(0, -1).concat(hi.slice(0, -1));
+  ctx.fillStyle = shade(col, -.18); ctx.strokeStyle = 'rgba(25,32,45,.4)'; ctx.lineWidth = Math.max(.6, w*.015);
+  ctx.beginPath(); hull.forEach((q, i) => i ? ctx.lineTo(...q) : ctx.moveTo(...q)); ctx.closePath(); ctx.fill(); ctx.stroke();
+  const [x, y] = at(p, t0);              // the top-left edge catches the light
+  ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.moveTo(x - w/2, y - h/2); ctx.lineTo(...(([a, b]) => [a - w/2, b - h/2])(at(p, t1))); ctx.stroke();
+}
+function frontBox(p, t, w, h, col, r = 2){
+  const [x, y] = at(p, t), g = ctx.createLinearGradient(x - w/2, y - h/2, x + w/2, y + h/2);
+  g.addColorStop(0, shade(col, .45)); g.addColorStop(1, shade(col, -.1));
+  ctx.fillStyle = g; ctx.strokeStyle = 'rgba(25,32,45,.4)'; ctx.lineWidth = Math.max(.6, w*.015);
+  ctx.beginPath(); roundRect(x - w/2, y - h/2, w, h, r); ctx.fill(); ctx.stroke();
+}
+function wires(p, t, list, len){                  // coloured leads out of the back
+  ctx.lineCap = 'round';
+  list.forEach((c, i) => {
+    const o = (i - (list.length - 1)/2)*len*.05, [x, y] = at(p, t, o);
+    ctx.strokeStyle = c; ctx.lineWidth = Math.max(1, len*.025);
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.bezierCurveTo(x + MD.x*len*.4, y + MD.y*len*.4, x + MD.x*len*.3 - len*.1, y + len*.5, x - len*.35 + o, y + len*.85); ctx.stroke();
+  });
+  ctx.lineCap = 'butt';
+}
+const dot = (x, y, r, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); };
+function tag(x, y, txt, size, col){ ctx.fillStyle = col; ctx.font = `700 ${size}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, x, y); }
+
+function drawN20(p){
+  wires(p, 36, ['#d64040', '#2b3240'], 60);
+  ctx.fillStyle = '#c98a3a'; for(const o of [-3, 3]){ const [x, y] = at(p, 37, o); ctx.fillRect(x - 1, y - 1, 2.4, 2.4); }   // copper tabs
+  cyl(p, 33, 35, 5.4, '#2b2d33');                       // black end cap
+  cyl(p, 10, 33, 6, '#c3c9d2');                         // steel can
+  box(p, 0, 10, 12, 10, '#c9a24a');                     // brass gearbox
+  frontBox(p, 0, 12, 10, '#d9b45c', 1);
+  const [x, y] = at(p, 0); for(const s of [-1, 1]) dot(x + s*4.3, y, .9, 'rgba(70,50,10,.6)');
+}
+function draw280(p){
+  wires(p, 34, ['#d64040', '#2b3240'], 80);
+  ctx.fillStyle = '#c98a3a'; for(const o of [-6, 6]){ const [x, y] = at(p, 35, o); ctx.fillRect(x - 1.5, y - 1.5, 3.5, 3.5); }
+  cyl(p, 29, 33, 11.5, '#eeeae0');                      // white plastic end cap
+  cyl(p, 0, 29, 12, '#b9c0ca');                         // steel can
+  const [cx, cy] = at(p, 14); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1;
+  for(const o of [-9, 9]){ ctx.beginPath(); ctx.moveTo(...at(p, 2, o)); ctx.lineTo(...at(p, 28, o)); ctx.stroke(); }   // the flats on the can
+  face(p, 0, 12, '#c7cdd6');
+  const [x, y] = at(p, 0);
+  ctx.fillStyle = 'rgba(40,50,70,.35)'; for(const s of [-1, 1]){ ctx.beginPath(); roundRect(x + s*7 - 1.2, y - 3, 2.4, 6, 1.2); ctx.fill(); }   // vents
+  dot(x, y, 4, '#c9a24a');                               // brass bushing
+}
+function drawStepper(p){
+  const [bx, by] = at(p, 50);
+  ctx.fillStyle = '#f1efe8'; ctx.fillRect(bx - 7, by - 4, 14, 8);                      // connector
+  wires(p, 50, ['#d64040', '#3f7fd9', '#2f9a52', '#2b3240'], 110);
+  box(p, 40, 48, 42, 42, '#b8bfc9');                     // back end plate
+  box(p, 8, 40, 42, 42, '#2a2d33');                      // black stator
+  box(p, 0, 8, 42, 42, '#c4cad3');                       // front end plate
+  frontBox(p, 0, 42, 42, '#cfd5dd', 3);
+  const [x, y] = at(p, 0);
+  for(const sx of [-1, 1]) for(const sy of [-1, 1]) { dot(x + sx*15.5, y + sy*15.5, 2.2, '#5b6474'); dot(x + sx*15.5, y + sy*15.5, 1, '#9aa3b0'); }
+  ctx.strokeStyle = 'rgba(40,50,70,.35)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.stroke();   // centring boss
+  const [lx, ly] = at(p, 24, -24); ctx.save(); ctx.translate(lx, ly); ctx.rotate(MANG + Math.PI);
+  ctx.fillStyle = '#e7ebf0'; ctx.fillRect(-12, -3.2, 24, 6.4); tag(0, .3, 'NEMA 17', 4.2, '#2a2d33'); ctx.restore();
+}
+function draw775(p){
+  wires(p, 69, ['#d64040', '#2b3240'], 120);
+  ctx.fillStyle = '#c98a3a'; for(const o of [-9, 9]){ const [x, y] = at(p, 70, o); ctx.fillRect(x - 2, y - 2, 4.5, 4.5); }
+  cyl(p, 58, 67, 20.5, '#2b2d33');                       // black end bell with the brushes
+  cyl(p, 0, 58, 21, '#a7afba');                          // steel can
+  cyl(p, 18, 44, 21.3, '#d8b23a');                       // label band
+  const [lx, ly] = at(p, 31, -27); ctx.save(); ctx.translate(lx, ly); ctx.rotate(MANG + Math.PI); tag(0, 0, 'RS-775', 6, '#3d3210'); ctx.restore();
+  face(p, 0, 21, '#b4bcc7');
+  const [x, y] = at(p, 0);
+  for(let i = 0; i < 6; i++){ const a = i*Math.PI/3 + .5; ctx.fillStyle = 'rgba(30,35,45,.5)'; ctx.beginPath(); ctx.arc(x + 15*Math.cos(a), y + 15*Math.sin(a), 2.2, 0, 7); ctx.fill(); }   // cooling holes
+  for(const s of [-1, 1]) { dot(x + s*14.5, y - s*4, 1.8, '#5b6474'); }   // M4 screw holes
+  dot(x, y, 7.5, '#8d96a3');
+}
+function drawWiper(p){
+  const [x, y] = at(p, 0);
+  // motor can sticks out sideways (its axis is at right angles to the output shaft)
+  const cx0 = x - 70, cx1 = x - 175, cyy = y + 6, R = 27;
+  const g = ctx.createLinearGradient(0, cyy - R, 0, cyy + R); g.addColorStop(0, '#5c6069'); g.addColorStop(.35, '#2d3036'); g.addColorStop(1, '#16181c');
+  ctx.fillStyle = g; ctx.beginPath(); roundRect(cx1, cyy - R, cx0 - cx1, 2*R, 8); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(cx1 + 10, cyy - R*.55); ctx.lineTo(cx0 - 6, cyy - R*.55); ctx.stroke();
+  ctx.fillStyle = '#23262b'; ctx.beginPath(); roundRect(cx1 - 8, cyy - R*.75, 10, R*1.5, 4); ctx.fill();   // end cap
+  ctx.fillStyle = '#2b2d33'; ctx.beginPath(); roundRect(cx1 + 30, cyy + R - 4, 26, 16, 3); ctx.fill();     // plug
+  wires({x:cx1 + 43, y:cyy + R + 10}, 0, ['#d64040', '#2b3240'], 60);
+  // die-cast gearbox: a deep housing around the output shaft, with the worm tube to the motor
+  const outline = dx => { ctx.beginPath(); ctx.arc(x + dx, y + dx*.75, 40, -Math.PI*.62, Math.PI*.62, false); ctx.lineTo(x - 78 + dx, y + 24 + dx*.75); ctx.lineTo(x - 78 + dx, y - 14 + dx*.75); ctx.closePath(); };
+  ctx.fillStyle = '#8c939d'; outline(-22); ctx.fill();
+  const gg = ctx.createLinearGradient(x - 60, y - 40, x + 30, y + 40); gg.addColorStop(0, '#dfe3e8'); gg.addColorStop(1, '#9aa2ad');
+  ctx.fillStyle = gg; ctx.strokeStyle = 'rgba(25,32,45,.4)'; ctx.lineWidth = 1; outline(0); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = 'rgba(25,32,45,.25)'; ctx.beginPath(); ctx.arc(x, y, 26, 0, 7); ctx.stroke();
+  for(const [dx, dy] of [[-28, -26], [26, -28], [28, 26], [-60, 16]]) { dot(x + dx, y + dy, 3, '#6b7380'); dot(x + dx, y + dy, 1.3, '#c3c9d2'); }
+}
+function drawFactory(p){
+  const [x, y] = at(p, 0);
+  // feet: a cast base under the body
+  ctx.fillStyle = '#3e5874';
+  for(const t of [40, 250]){ const [fx, fy] = at(p, t); ctx.beginPath(); ctx.moveTo(fx - 70, fy + 60); ctx.lineTo(fx + 70, fy + 60); ctx.lineTo(fx + 95, fy + 125); ctx.lineTo(fx - 95, fy + 125); ctx.closePath(); ctx.fill(); }
+  cyl(p, 275, 330, 92, '#38506b');                        // fan cover
+  const [fx, fy] = at(p, 330); ctx.strokeStyle = 'rgba(20,28,40,.45)'; ctx.lineWidth = 3;
+  for(let i = 1; i <= 4; i++){ ctx.beginPath(); ctx.arc(fx, fy, 92*i/4.6, MANG - Math.PI/2, MANG + Math.PI/2); ctx.stroke(); }   // grille
+  cyl(p, 20, 275, 100, '#4f6d8f');                        // ribbed body
+  ctx.strokeStyle = 'rgba(15,25,40,.22)'; ctx.lineWidth = 4;
+  for(let o = -88; o <= 88; o += 16){ const h = Math.sqrt(100*100 - o*o); if(o > -40 && o < 70) continue; ctx.beginPath(); ctx.moveTo(...at(p, 30 + (100 - h)*0, o)); ctx.lineTo(...at(p, 268, o)); ctx.stroke(); }
+  // terminal box on top
+  const [tx, ty] = at(p, 150); ctx.fillStyle = '#5d7b9c'; ctx.strokeStyle = 'rgba(15,25,40,.4)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); roundRect(tx - 50, ty - 135, 100, 50, 6); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#6f8db0'; ctx.beginPath(); roundRect(tx - 54, ty - 140, 108, 12, 4); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#2b3240'; ctx.beginPath(); ctx.arc(tx + 56, ty - 110, 9, 0, 7); ctx.fill();     // cable gland
+  // nameplate
+  const [nx, ny] = at(p, 200, -30); ctx.save(); ctx.translate(nx, ny); ctx.rotate(MANG + Math.PI);
+  ctx.fillStyle = '#d9dee5'; ctx.fillRect(-36, -16, 72, 32); ctx.strokeStyle = '#7b8696'; ctx.lineWidth = 1; ctx.strokeRect(-36, -16, 72, 32);
+  tag(0, -7, '3 kW  IE3', 9, '#2b3240'); tag(0, 6, '400 V · 2880 rpm', 7, '#4a5568'); ctx.restore();
+  // front flange with the bearing cap
+  cyl(p, 0, 20, 100, '#5d7b9c');
+  face(p, 0, 100, '#6a88aa');
+  for(let i = 0; i < 4; i++){ const a = i*Math.PI/2 + Math.PI/4; dot(x + 78*Math.cos(a), y + 78*Math.sin(a), 6, '#3e5874'); dot(x + 78*Math.cos(a), y + 78*Math.sin(a), 2.5, '#9fb3c9'); }
+  ctx.fillStyle = '#7d99b8'; ctx.beginPath(); ctx.arc(x, y, 38, 0, 7); ctx.fill(); ctx.strokeStyle = 'rgba(15,25,40,.35)'; ctx.stroke();
+}
 function drawMotorBody(p){
-  if(MOTORS[p.motor].servo) return drawServoBody(p);
-  const mt = MOTORS[p.motor], {R, D, bx, by} = motorGeom(p), ux = MOTOR_DIR.x, uy = MOTOR_DIR.y, nx = -uy, ny = ux;
-  const ang = Math.atan2(uy, ux), fx = p.x, fy = p.y;
-  ctx.save(); ctx.globalAlpha *= .8;
-  // mounting feet
-  if(mt.feet){
-    ctx.fillStyle = shade(mt.can, -.12);
-    ctx.beginPath(); ctx.moveTo(fx - R*.9, fy + R*.55); ctx.lineTo(fx + R*.9, fy + R*.55); ctx.lineTo(fx + R*1.15, fy + R + 8); ctx.lineTo(fx - R*1.15, fy + R + 8); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(bx - R*.8, by + R*.55); ctx.lineTo(fx - R*.6, fy + R*.55); ctx.lineTo(fx - R*.75, fy + R + 8); ctx.lineTo(bx - R*1.0, by + R + 8); ctx.closePath(); ctx.fill();
-  }
-  // wires out of the back
-  const wire = (off, col) => {
-    const sx = bx + nx*off, sy = by + ny*off;
-    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.bezierCurveTo(sx + ux*30, sy + uy*30, sx + ux*20 - 10, sy + 50, sx - 30 + off, sy + 70); ctx.stroke();
-    ctx.lineCap = 'butt';
-  };
-  wire(R*.35, '#e88a8a'); wire(-R*.35, '#8a93a3');
-  // the can: back half-circle + two sides + front circle
-  const g = ctx.createLinearGradient(fx + nx*R, fy + ny*R, fx - nx*R, fy - ny*R);
-  g.addColorStop(0, shade(mt.can, .6)); g.addColorStop(.4, mt.can); g.addColorStop(1, shade(mt.can, -.15));
-  ctx.fillStyle = g; ctx.strokeStyle = 'rgba(60,70,90,.28)'; ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(fx + nx*R, fy + ny*R); ctx.lineTo(bx + nx*R, by + ny*R);
-  ctx.arc(bx, by, R, ang + Math.PI/2, ang - Math.PI/2, true);
-  ctx.lineTo(fx - nx*R, fy - ny*R);
-  ctx.arc(fx, fy, R, ang - Math.PI/2, ang + Math.PI/2, true);
-  ctx.closePath(); ctx.fill(); ctx.stroke();
-  // colour band (the motor's label)
-  const t0 = .38, t1 = .62, q = t => [fx + ux*D*t, fy + uy*D*t];
-  const [ax, ay] = q(t0), [cx2, cy2] = q(t1);
-  const gb = ctx.createLinearGradient(fx + nx*R, fy + ny*R, fx - nx*R, fy - ny*R);
-  gb.addColorStop(0, shade(mt.band, .5)); gb.addColorStop(.4, mt.band); gb.addColorStop(1, shade(mt.band, -.12));
-  ctx.fillStyle = gb;
-  ctx.beginPath();
-  ctx.moveTo(ax + nx*R, ay + ny*R); ctx.lineTo(cx2 + nx*R, cy2 + ny*R);
-  ctx.arc(cx2, cy2, R, ang + Math.PI/2, ang - Math.PI/2, false);
-  ctx.lineTo(ax - nx*R, ay - ny*R);
-  ctx.arc(ax, ay, R, ang - Math.PI/2, ang + Math.PI/2, true);
-  ctx.closePath(); ctx.fill();
-  // cooling fins / seams along the can
-  ctx.strokeStyle = mt.fins ? 'rgba(60,70,90,.14)' : 'rgba(255,255,255,.5)'; ctx.lineWidth = mt.fins ? 1.5 : 1;
-  const k = mt.fins ? 7 : 3;
-  for(let i=1;i<k;i++){
-    const o = -R + 2*R*i/k, h = Math.sqrt(R*R - o*o)*0;
-    ctx.beginPath(); ctx.moveTo(fx + nx*o + ux*R*.15, fy + ny*o + uy*R*.15); ctx.lineTo(bx + nx*o, by + ny*o); ctx.stroke();
-  }
-  // front end-bell (the round end the shaft comes out of)
-  const gf = ctx.createRadialGradient(fx - R*.3, fy - R*.3, R*.1, fx, fy, R);
-  gf.addColorStop(0, shade(mt.can, .65)); gf.addColorStop(1, shade(mt.can, -.05));
-  ctx.fillStyle = gf; ctx.strokeStyle = 'rgba(60,70,90,.3)'; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.arc(fx, fy, R, 0, 7); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = 'rgba(60,70,90,.22)';
-  for(let i=0;i<4;i++){ const a = i*Math.PI/2 + Math.PI/4; ctx.beginPath(); ctx.arc(fx + R*.72*Math.cos(a), fy + R*.72*Math.sin(a), 2, 0, 7); ctx.fill(); }   // screws
-  ctx.restore(); ctx.lineWidth = 1;
+  const mt = MOTORS[p.motor];
+  if(mt.servo) return drawServoBody(p);
+  ctx.save(); ctx.globalAlpha *= .9; mt.draw(p); ctx.restore(); ctx.lineWidth = 1;
 }
 function drawMotorShaft(p){
   const a = p.ang || 0, mt = MOTORS[p.motor], fr = faceR(p), x = p.x, y = p.y;
   // power ring: how far round it goes = motor power
   ctx.lineCap = 'round';
-  ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(x, y, fr, 0, 7); ctx.stroke();
+  const sr = shaftR(p), lw = Math.min(3, sr*.6);
+  ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = lw + 2; ctx.beginPath(); ctx.arc(x, y, fr, 0, 7); ctx.stroke();
   if(throttle > 0){
-    ctx.strokeStyle = motorOn ? `hsl(${130 - 120*throttle}, 65%, 45%)` : '#9aa3b0'; ctx.lineWidth = 3;
+    ctx.strokeStyle = motorOn ? `hsl(${130 - 120*throttle}, 65%, 45%)` : '#9aa3b0'; ctx.lineWidth = lw;
     ctx.beginPath(); ctx.arc(x, y, fr, -Math.PI/2, -Math.PI/2 + 2*Math.PI*throttle); ctx.stroke();
   }
   ctx.lineCap = 'butt';
   // spinning shaft
-  ctx.fillStyle = '#d5dae1'; ctx.strokeStyle = '#2b3240'; ctx.lineWidth = 1.2;
-  ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill(); ctx.stroke();
-  ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x-5*Math.cos(a), y-5*Math.sin(a)); ctx.lineTo(x+5*Math.cos(a), y+5*Math.sin(a)); ctx.stroke(); ctx.lineWidth = 1;
+  ctx.fillStyle = '#d5dae1'; ctx.strokeStyle = '#2b3240'; ctx.lineWidth = Math.min(1.2, sr*.2);
+  ctx.beginPath(); ctx.arc(x, y, sr, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.lineWidth = sr*.35; ctx.beginPath(); ctx.moveTo(x-sr*.7*Math.cos(a), y-sr*.7*Math.sin(a)); ctx.lineTo(x+sr*.7*Math.cos(a), y+sr*.7*Math.sin(a)); ctx.stroke(); ctx.lineWidth = 1;
   // name tag below everything on this axle
   const sz = Math.max(2*fr + 12, ...axleGroup(p).filter(q => q !== p).map(q => 2*outerR(q)+4));
   const label = `⚡ ${mt.full} · ${Math.round(throttle*100)}%${motorOn ? '' : ' (stopped)'}`;
-  ctx.font = '600 11px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const tw = ctx.measureText(label).width + 12;
-  ctx.fillStyle = 'rgba(28,35,48,.86)'; ctx.beginPath(); roundRect(x-tw/2, y+sz/2+4, tw, 18, 6); ctx.fill();
-  ctx.fillStyle = '#fff'; ctx.fillText(label, x, y+sz/2+13.5);
+  const u = 1/Math.max(cam.z, .35);     // the tag keeps its size on screen when zooming in
+  ctx.font = `600 ${11*u}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const tw = ctx.measureText(label).width + 12*u, ty = y + sz/2 + 4*u;
+  ctx.fillStyle = 'rgba(28,35,48,.86)'; ctx.beginPath(); roundRect(x-tw/2, ty, tw, 18*u, 6*u); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.fillText(label, x, ty + 9.5*u);
 }
 function drawBelt(bl){
   const a = byId(bl.a), b = byId(bl.b); if(!a || !b) return;
@@ -1264,7 +1365,8 @@ function select(p){
   const pop = $('#pop');
   const isDrum = p && p.type === 'load';
   if(p && p.type === 'motor'){
-    pop.innerHTML = `<button class="btn" data-a="pminus">−</button><b>⚡ ${Math.round(throttle*100)}%</b><button class="btn" data-a="pplus">+</button>`
+    const mt = MOTORS[p.motor];
+    pop.innerHTML = `<b class="mname" title="${mt.spec}">${mt.full}<small>${fmt(mt.stall)} N·m · ${mt.rpm.toLocaleString()} rpm</small></b><button class="btn" data-a="pminus">−</button><b>⚡ ${Math.round(throttle*100)}%</b><button class="btn" data-a="pplus">+</button>`
       + `<button class="btn" data-a="run">${motorOn ? '■ Stop' : '▶ Start'}</button><button class="btn" data-a="rev" title="Reverse">⇄</button>`
       + `<button class="btn" data-a="dup" title="Add another motor like this one">⧉ Copy</button>`
       + (motors().length > 1 ? `<button class="btn" data-a="del" title="Remove this motor">🗑</button>` : '');
@@ -1380,7 +1482,7 @@ function seg(el, items, cur, fn){
 }
 function refreshDock(){
   const M = selMotor(), L = loadPart();
-  seg($('#motorSeg'), Object.entries(MOTORS).map(([k,m]) => [k, m.name, `${m.full}: ${m.stall} N·m, ${m.rpm} rpm`]), M?.motor, v => { const T = selMotor(); trackChange('Motor changed', () => { T.motor = v; omega = 0; setThrottle(throttle); }); });
+  seg($('#motorSeg'), Object.entries(MOTORS).map(([k,m]) => [k, m.name, `${m.full} (${m.spec}): ${m.stall} N·m, ${m.rpm} rpm`]), M?.motor, v => { const T = selMotor(); trackChange('Motor changed', () => { T.motor = v; omega = 0; setThrottle(throttle); }); });
   seg($('#jobSeg'), Object.entries(JOBS).map(([k,j]) => [k, j.name]), L?.job, v => { L.job = v; L.s = 0; ensureRoom(); fitView(); });
   seg($('#objSeg'), OBJECTS.map(o => [o.k, o.e, `${o.name} (${o.m >= 1 ? o.m+' kg' : o.m*1000+' g'})`]), L?.obj, v => { L.obj = v; L.s = 0; ensureRoom(); fitView(); });
   seg($('#linesSeg'), LINES.map(n => [n, n]), L?.lines, v => { trackChange('Rope lines changed', () => { L.lines = +v; L.s = 0; ensureRoom(); }); fitView(); });
