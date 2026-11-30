@@ -973,7 +973,24 @@ function drawMotorShaft(p){
   const tw = ctx.measureText(label).width + 12*u, ty = y + sz/2 + 4*u;
   ctx.fillStyle = 'rgba(28,35,48,.86)'; ctx.beginPath(); roundRect(x-tw/2, ty, tw, 18*u, 6*u); ctx.fill();
   ctx.fillStyle = '#fff'; ctx.fillText(label, x, ty + 9.5*u);
+  // on/off switch to the right of the tag: green and knob right when running, red and knob left when stopped
+  const sw = {x:x + tw/2 + 6*u, y:ty - 2*u, w:44*u, h:22*u}; p._sw = sw;
+  const on = motorOn, r = sw.h/2;
+  ctx.fillStyle = on ? '#22a559' : '#d63c3c'; ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 2*u;
+  ctx.beginPath(); roundRect(sw.x, sw.y, sw.w, sw.h, r); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.font = `700 ${8.5*u}px system-ui`;
+  ctx.fillText(on ? 'ON' : 'OFF', on ? sw.x + 14*u : sw.x + sw.w - 15*u, sw.y + r + .5*u);
+  const kx = on ? sw.x + sw.w - r : sw.x + r;
+  ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 3*u*cam.z; ctx.shadowOffsetY = 1;
+  ctx.beginPath(); ctx.arc(kx, sw.y + r, r - 3*u, 0, 7); ctx.fill();
+  ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  // a little power symbol on the knob
+  ctx.strokeStyle = on ? '#22a559' : '#d63c3c'; ctx.lineWidth = 1.6*u; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(kx, sw.y + r, 4*u, -Math.PI/2 + .7, -Math.PI/2 - .7 + 2*Math.PI); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(kx, sw.y + r - 5.5*u); ctx.lineTo(kx, sw.y + r - 1*u); ctx.stroke(); ctx.lineCap = 'butt'; ctx.lineWidth = 1;
 }
+// the canvas on/off switch beside a motor, if (x, y) is on it
+const switchAt = (x, y) => motors().find(m => m._sw && x >= m._sw.x && x <= m._sw.x + m._sw.w && y >= m._sw.y && y <= m._sw.y + m._sw.h);
 function drawBelt(bl){
   const a = byId(bl.a), b = byId(bl.b); if(!a || !b) return;
   if(!beltOK(a,b)){ ctx.strokeStyle = '#d64040'; ctx.setLineDash([4,4]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1; return; }
@@ -1229,6 +1246,7 @@ cv.addEventListener('pointerdown', e => {
     for(const g of placing.parts){ g.id = nextId++; parts.push(g); }
     const first = placing.parts[placing.parts.length-1]; alignMotors(placing.parts); placing = null; select(first); return;
   }
+  if(!beltMode && switchAt(x, y)){ setMotor(!motorOn); return; }
   const hit = hitTest(x, y);
   if(beltMode){
     if(!beltTarget(hit, x, y)) return;                     // the load itself can't take a belt
@@ -1281,6 +1299,7 @@ cv.addEventListener('pointermove', e => {
     return;
   }
   const h = hitTest(x, y);
+  if(!beltMode && switchAt(x, y)){ cv.style.cursor = 'pointer'; return; }
   cv.style.cursor = beltMode ? (h && h.type !== 'load' ? 'pointer' : 'crosshair') : h ? 'grab' : 'default';
 });
 cv.addEventListener('pointerup', () => {

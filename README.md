@@ -59,7 +59,7 @@ On small screens the info card folds into a compact summary with a Details butto
 | Select several parts | Drag across empty space, Shift+click, or Ctrl+A | |
 | Pan | Right-drag or middle-drag | One finger on empty space |
 | Zoom | Scroll wheel or the − / + buttons | Pinch |
-| Start or stop the motor | Space or ▶ Start | ▶ Start |
+| Start or stop the motor | Space, ▶ Start, or the green/red switch beside the motor | ▶ Start or the switch beside the motor |
 | Delete the selected parts | Delete | 🗑 in the popup |
 
 ## The formula
