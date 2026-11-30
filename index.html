@@ -973,8 +973,11 @@ function drawMotorShaft(p){
   const tw = ctx.measureText(label).width + 12*u, ty = y + sz/2 + 4*u;
   ctx.fillStyle = 'rgba(28,35,48,.86)'; ctx.beginPath(); roundRect(x-tw/2, ty, tw, 18*u, 6*u); ctx.fill();
   ctx.fillStyle = '#fff'; ctx.fillText(label, x, ty + 9.5*u);
-  // on/off switch to the right of the tag: green and knob right when running, red and knob left when stopped
-  const sw = {x:x + tw/2 + 6*u, y:ty - 2*u, w:44*u, h:22*u}; p._sw = sw;
+  // on/off switch at the back end (the "butt") of the motor, top-left: green and knob right when running, red and knob left when stopped
+  const g = motorGeom(p), sw = {w:44*u, h:22*u}, off = g.R + 16*u;
+  sw.x = g.bx + MOTOR_DIR.x*off - sw.w/2; sw.y = g.by + MOTOR_DIR.y*off - sw.h/2;
+  if(p.motor === 'wiper'){ sw.x = x - 183; sw.y = y - 21 - sw.h - 5*u; }   // its motor can sticks out sideways: sit on top of its far end
+  p._sw = sw;
   const on = motorOn, r = sw.h/2;
   ctx.fillStyle = on ? '#22a559' : '#d63c3c'; ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 2*u;
   ctx.beginPath(); roundRect(sw.x, sw.y, sw.w, sw.h, r); ctx.fill(); ctx.stroke();
