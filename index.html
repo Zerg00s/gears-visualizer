@@ -1,0 +1,1290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gears & Pulleys Lab</title>
+<style>
+:root{--bg:#f4f5f7;--ink:#1c2330;--muted:#6b7482;--line:#e2e5ea;--accent:#2f6fec;--soft:#e8f0fe;--good:#1c9a52;--bad:#d64040;--warn:#c98200}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer}
+header{display:flex;align-items:center;gap:8px;padding:10px 16px;background:#fff;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:16px;margin:0 14px 0 0;font-weight:650}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px}
+.chip:hover{border-color:#c5cdd9}
+.chip.on{background:var(--soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+.stage{position:relative;flex:1;min-height:0}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.float{position:absolute;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 2px 10px rgba(20,30,50,.07)}
+.add{top:12px;left:12px;display:flex;gap:6px;padding:6px;align-items:center}
+.add .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-left:2px}
+.add .seg.emoji button{font-size:15px;padding:3px 7px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px}
+.btn:hover{background:#f3f6fb}
+.info{top:12px;right:12px;width:370px;padding:12px 14px}
+.dial{display:flex;align-items:center;gap:12px;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid var(--line);user-select:none}
+.dial svg{cursor:pointer;touch-action:none;flex:none}
+.dial .trk{fill:none;stroke:#e6e9ee;stroke-width:12;stroke-linecap:round}
+.dial .val{fill:none;stroke-width:12;stroke-linecap:round}
+.dial #needle line{stroke:#1c2330;stroke-width:3;stroke-linecap:round}
+.dial #needle circle{fill:#1c2330}
+.dial .dt span{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.dial .dt b{display:block;font-size:24px;line-height:1.1}
+.dial .dt small{color:var(--muted);font-size:12px}
+.status{display:flex;gap:8px;align-items:center;font-weight:650;font-size:15px}
+.status i{width:10px;height:10px;border-radius:50%;background:var(--muted);flex:none}
+.status.good{color:#11713b}.status.good i{background:var(--good)}
+.status.bad{color:#b02e2e}.status.bad i{background:var(--bad)}
+.status.warn{color:#8a5a00}.status.warn i{background:var(--warn)}
+.effort{margin-top:12px}
+.effort .row{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--muted)}
+.effort .row b{font-size:13px;color:var(--ink,#1c2330)}
+.effort .bar{height:6px;border-radius:3px;background:#eef1f5;margin-top:5px;overflow:hidden}
+.effort .bar b{display:block;height:100%;background:var(--good);border-radius:3px;transition:width .2s}
+.effort.over .bar b{background:var(--bad)}.effort.over .row b{color:var(--bad)}
+.chg{display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:11.5px;color:#2f5fb8}
+.chg button{border:0;background:none;color:#9aa3b0;cursor:pointer;font-size:12px;padding:0 2px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.chg + .tiles{margin-top:5px}
+.tile{background:#f6f8fb;border-radius:8px;padding:7px 10px;min-width:0}
+.tile.wide{grid-column:1 / -1}
+.tile .k{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.tile .v{font-size:16px;font-weight:650;margin-top:1px;white-space:nowrap;display:flex;align-items:baseline;gap:6px}
+.tile .s{font-size:11.5px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .s.bad{color:var(--bad)}
+.tile .v .to{color:var(--muted);font-weight:400}
+.d{font-style:normal;font-size:11px;font-weight:600;border-radius:999px;padding:1px 6px;animation:pop .25s}
+.d.up{background:#e3f4ea;color:#11713b}.d.down{background:#fcebdc;color:#b4541a}.d.neutral{background:#e8eefb;color:#2f5fb8}
+.tip{margin-top:10px;font-size:12.5px;color:#5a4a1a;background:#fff8e6;border-radius:8px;padding:7px 10px}
+.tip:empty,.effort:empty,.panel:empty{display:none}
+@keyframes pop{from{transform:scale(.96)}to{transform:none}}
+.run{min-width:92px;font-weight:650;color:#fff;background:var(--bad);border-color:var(--bad)}
+.run:hover{background:#c03535}
+.run.off{background:var(--good);border-color:var(--good)}
+.run.off:hover{background:#178746}
+.dock{bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:16px;padding:8px 12px;align-items:center;white-space:nowrap}
+.grp{display:flex;align-items:center;gap:6px}
+.speed{right:12px;bottom:88px;display:flex;align-items:center;gap:8px;padding:6px 10px}
+.speed>span{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.grp>span{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-right:2px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;border-right:1px solid var(--line);background:#fff;padding:5px 10px}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--soft);color:var(--accent);font-weight:600}
+.seg.emoji button{font-size:17px;padding:3px 8px}
+.pop{display:none;gap:4px;padding:4px;transform:translate(-50%,-100%);align-items:center}
+.pop.show{display:flex}
+.pop .btn{padding:3px 9px}
+.pop b{min-width:60px;text-align:center;font-size:13px}
+.help{position:absolute;left:14px;top:66px;font-size:12px;color:var(--muted);pointer-events:none;max-width:270px}
+.more{display:none;margin-top:8px;width:100%;border:0;background:#f6f8fb;border-radius:8px;padding:5px;font-size:12px;color:var(--muted)}
+/* ---------- small screens (phones) ---------- */
+@media (max-width:700px){
+  body{font-size:13px}
+  header{flex-wrap:nowrap;padding:6px 8px;gap:6px}
+  header h1{font-size:14px;margin-right:4px;white-space:nowrap}
+  header h1 span{display:none}
+  #examples{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}
+  #examples::-webkit-scrollbar,.add::-webkit-scrollbar,.dock::-webkit-scrollbar{display:none}
+  .chip{padding:4px 10px;white-space:nowrap}
+  .add{top:8px;left:8px;right:8px;overflow-x:auto;scrollbar-width:none;padding:4px;gap:4px}
+  .add .btn{padding:5px 9px;white-space:nowrap}
+  #zoomFit{min-width:48px!important}
+  .help{display:none}
+  .info{top:56px;left:8px;right:8px;width:auto;padding:8px 10px}
+  .dial{gap:10px;padding-bottom:6px;margin-bottom:6px}
+  .dial svg{width:76px;height:44px}
+  .dial .dt b{font-size:19px}
+  .status{font-size:13.5px}
+  .effort{margin-top:6px}
+  .more{display:block}
+  .info:not(.open) #gearing,.info:not(.open) #tip{display:none}
+  .tile .v{font-size:14.5px}
+  .dock{left:0;right:0;bottom:0;transform:none;border-radius:12px 12px 0 0;overflow-x:auto;scrollbar-width:none;gap:12px;padding:6px 8px}
+  .dock .btn{padding:5px 10px}
+  .run{min-width:76px}
+  .speed{right:8px;bottom:56px;padding:3px 4px}
+  .speed>span{display:none}
+  .seg button{padding:4px 8px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>⚙️<span> Gears &amp; Pulleys Lab</span></h1>
+  <div id="examples" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+</header>
+<div class="stage">
+  <canvas id="cv"></canvas>
+  <div class="float add">
+    <button class="btn" id="addGear">+ Gear</button>
+    <button class="btn" id="addDouble" title="A big and a small gear joined on one axle (compound gear)">+ Double gear</button>
+    <button class="btn" id="addPulley">+ Pulley</button>
+    <button class="btn" id="addMotor">+ Motor</button>
+    <span style="width:1px;background:var(--line);margin:2px 4px"></span>
+    <span class="lbl" title="Show everyday things at real size">Compare</span><div class="seg emoji" id="refSeg"></div>
+    <span style="width:1px;background:var(--line);margin:2px 4px"></span>
+    <button class="btn" id="zoomOut" title="Zoom out">−</button>
+    <button class="btn" id="zoomFit" title="Reset view" style="min-width:62px">100%</button>
+    <button class="btn" id="zoomIn" title="Zoom in">+</button>
+  </div>
+  <div class="float info">
+    <div class="dial">
+      <svg id="dialSvg" viewBox="0 0 140 80" width="130" height="74" title="Drag to set motor power">
+        <path class="trk" d="M14 70 A56 56 0 0 1 126 70"/>
+        <path class="val" id="dialArc" d="M14 70 A56 56 0 0 1 126 70" pathLength="100"/>
+        <g id="needle"><line x1="70" y1="70" x2="70" y2="26"/><circle cx="70" cy="70" r="6"/></g>
+      </svg>
+      <div class="dt"><span>Motor power</span><b id="dialPct">100%</b><small id="dialW"></small></div>
+    </div>
+    <div class="status" id="status"><i></i><span></span></div>
+    <div class="effort" id="meter"></div>
+    <button class="more" id="infoMore">Details ▾</button>
+    <div class="panel" id="gearing"></div>
+    <div class="tip" id="tip"></div>
+  </div>
+  <div class="float dock">
+    <div class="grp"><button class="btn run" id="runBtn" title="Start / stop the motor (Space)">■ Stop</button><button class="btn" id="resetBtn" title="Put the load back where it started">↺ Reset load</button></div>
+    <div class="grp"><span>Motor</span><div class="seg" id="motorSeg"></div></div>
+    <div class="grp"><span>Job</span><div class="seg" id="jobSeg"></div></div>
+    <div class="grp"><span>Load</span><div class="seg emoji" id="objSeg"></div></div>
+    <div class="grp" id="linesGrp"><span>Rope lines</span><div class="seg" id="linesSeg"></div></div>
+    <div class="grp"><button class="btn" id="revBtn" title="Reverse the motor">⇄ Reverse</button></div>
+  </div>
+  <div class="float pop" id="pop"></div>
+  <div class="float speed" title="How fast time runs. Slow motion lets you watch fast motors."><span>🐢 Speed</span><div class="seg" id="speedSeg"></div></div>
+</div>
+
+<script>
+"use strict";
+/* ---------------- constants ---------------- */
+const MM = 0.001, MOD = 2.5, ADD = 5, DED = 6.25, GRAV = 9.81;
+const RACK_SIZES = [200, 400, 600, 1000, 1500], RACK_DEFAULT = 600;
+const PIN_N = 8, PIN_SIZES = [6, 8, 10, 12, 15, 20];
+const MESH_EFF = 0.98, BELT_EFF = 0.96, PLATE = 0.05, DRUM_R = 12, DRUM_SIZES = [6,12,20,30,45];
+const TEETH = [10,15,20,30,40,60], PULLEY_R = [20,30,50,80];
+const MOTORS = {
+  // 9 g hobby servo (SG90 / FS90R, continuous-rotation): a tiny motor with its own gearbox inside -> slow but quite strong
+  micro:  {name:'Micro',  full:'9 g Arduino servo', stall:0.15, rpm:120, I:1e-6, size:.4, color:'#3f7fd9', can:'#bcd4f6', band:'#3f7fd9', servo:true},
+  tiny:   {name:'Tiny',   full:'Tiny toy motor', stall:0.012, rpm:9000,  I:4e-7, size:.7,  color:'#e0b43c', can:'#e2e6eb', band:'#f0d68e'},
+  medium: {name:'Medium', full:'Drill motor',    stall:0.8,   rpm:12000, I:3e-5, size:.9,  color:'#3a7d5c', can:'#d3e0d8', band:'#a5d6bb', feet:true},
+  strong: {name:'Strong', full:'Factory motor',  stall:40,    rpm:2900,  I:8e-3, size:1.2, color:'#3d4656', can:'#d6dce6', band:'#b3c9f2', feet:true, fins:true},
+};
+const OBJECTS = [            // real sizes in mm (1 px = 1 mm)
+  {k:'feather', name:'Feather',    e:'🪶', m:0.005, w:180},
+  {k:'apple',   name:'Apple',      e:'🍎', m:0.2,   h:80},
+  {k:'bell',    name:'Kettlebell', e:'🏋️', m:4,     w:130, h:180, draw:drawKettlebell},
+  {k:'person',  name:'Person',     e:'🧍', m:75,    h:1750},
+  {k:'car',     name:'Car',        e:'🚗', m:1200,  w:4500, h:1450, draw:(b) => drawSedan(b.x, b.y + b.h, b.w, b.h, '#c7a6a6')},
+];
+const JOBS = {lift:{name:'Lift', mu:null}, pull:{name:'Pull', mu:0.05}, push:{name:'Push', mu:0.4}};
+const GEAR_COLORS = {10:'#f6c9a8',15:'#e9e39b',20:'#c8e3a6',30:'#a6d4e6',40:'#cbbcf0',60:'#f0bfc9'};
+
+/* ---------------- state ---------------- */
+let parts = [], belts = [], nextId = 1;
+let selected = null, placing = null, beltFrom = null, drag = null, multi = [], boxSel = null;
+let throttle = 1, motorOn = true, motorAngle = 0, omega = 0,timeScale = 0.25, example = 0, sys = null, sim = {};
+const cam = {x:0, y:0, z:1};
+const view = {W:800, H:600, floor:570, dpr:1}, mouse = {x:-999, y:-999};
+const $ = s => document.querySelector(s);
+const cv = $('#cv'), ctx = cv.getContext('2d');
+
+/* ---------------- helpers ---------------- */
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const byId = id => parts.find(p => p.id === id);
+const motors = () => parts.filter(p => p.type === 'motor');
+// the "main" motor: the first one that is connected to the load (else just the first one)
+const motorPart = () => (sys && sys.motor && parts.includes(sys.motor)) ? sys.motor : parts.find(p => p.type === 'motor');
+// the motor the dock/popup acts on: the selected one, else the main one
+const selMotor = () => selected && selected.type === 'motor' ? selected : motorPart();
+const loadPart = () => parts.find(p => p.type === 'load');
+const R = p => p.type === 'gear' ? p.teeth*MOD : p.type === 'motor' ? 8 : p.type === 'load' ? (p.job === 'push' ? (p.pin || PIN_N)*MOD : (p.r || DRUM_R)) : p.r;
+const outerR = p => p.type === 'gear' ? R(p)+ADD : p.type === 'motor' ? 10 : R(p)+3;
+const obj = L => OBJECTS.find(o => o.k === L.obj) || OBJECTS[1];
+const crateSize = m => 28 + 9*Math.log10(m*1000);
+const sameAxle = (a,b) => Math.hypot(a.x-b.x, a.y-b.y) < 1.5;
+const axleGroup = p => parts.filter(q => sameAxle(p,q));
+const rpm = w => w*60/(2*Math.PI);
+function fmt(x){
+  const a = Math.abs(x);
+  if(!isFinite(x)) return '∞';
+  if(a >= 100) return Math.round(x).toLocaleString();
+  if(a >= 1) return x.toFixed(1).replace(/\.0$/,'');
+  return x.toFixed(2);
+}
+function roundRect(x,y,w,h,r){ ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+
+/* ---------------- how parts connect ---------------- */
+function beltOK(a,b){ const d = Math.hypot(a.x-b.x, a.y-b.y); return d > Math.abs(R(a)-R(b))+4 && d > 10; }
+function buildSystem(){
+  const S = {k:new Map(), par:new Map(), order:[], jam:false, motor:null, load:loadPart(), path:[], eta:1, G:0, motors:[], free:[]};
+  const adj = new Map(parts.map(p => [p.id, []]));
+  const link = (a,b,kind,ratio) => { adj.get(a.id).push({to:b,kind,ratio}); adj.get(b.id).push({to:a,kind,ratio:1/ratio}); };
+  for(let i=0;i<parts.length;i++) for(let j=i+1;j<parts.length;j++){
+    const a = parts[i], b = parts[j], d = Math.hypot(a.x-b.x, a.y-b.y);
+    if(d < 1.5) link(a, b, 'axle', 1);
+    else if(a.type === 'gear' && b.type === 'gear' && (a.layer||0) === (b.layer||0) && Math.abs(d-R(a)-R(b)) < 2) link(a, b, 'mesh', -R(a)/R(b));
+  }
+  for(const bl of belts){ const a = byId(bl.a), b = byId(bl.b); if(a && b && beltOK(a,b)) link(a, b, 'belt', R(a)/R(b)); }
+  // which parts are joined to the load at all?
+  const reach = new Set();
+  if(S.load){ const q = [S.load]; reach.add(S.load.id); while(q.length){ const p = q.shift(); for(const e of adj.get(p.id)) if(!reach.has(e.to.id)){ reach.add(e.to.id); q.push(e.to); } } }
+  S.motor = motors().find(p => reach.has(p.id)) || motors()[0] || null;
+  // motors that are not joined to the main one just spin on their own (with whatever is attached to them)
+  S.adj = adj;
+  const m = S.motor;
+  if(m){
+    S.k.set(m.id, 1); S.order.push(m); S.effAt = new Map([[m.id, 1]]);
+    const q = [m];
+    while(q.length){
+      const p = q.shift();
+      for(const e of adj.get(p.id)){
+        const kk = S.k.get(p.id)*e.ratio;
+        if(S.k.has(e.to.id)){ if(Math.abs(S.k.get(e.to.id)-kk) > 1e-6*Math.max(1,Math.abs(kk))){ S.jam = true; S.jamAt = e.to; } }
+        else { S.effAt.set(e.to.id, S.effAt.get(p.id)*(e.kind === 'mesh' ? MESH_EFF : e.kind === 'belt' ? BELT_EFF : 1)); S.k.set(e.to.id, kk); S.par.set(e.to.id, {p, kind:e.kind, ratio:e.ratio}); S.order.push(e.to); q.push(e.to); }
+      }
+    }
+  }
+  S.motors = motors().filter(q => S.k.has(q.id));
+  for(const fm of motors()){
+    if(S.k.has(fm.id) || S.free.some(f => f.k.has(fm.id))) continue;
+    const F = {m:fm, k:new Map([[fm.id, 1]]), par:new Map(), order:[fm]}, q = [fm];
+    while(q.length){ const p = q.shift(); for(const e of adj.get(p.id)) if(!F.k.has(e.to.id)){ F.k.set(e.to.id, F.k.get(p.id)*e.ratio); F.par.set(e.to.id, {p, kind:e.kind, ratio:e.ratio}); F.order.push(e.to); q.push(e.to); } }
+    F.motors = motors().filter(x => F.k.has(x.id));
+    S.free.push(F);
+  }
+  const L = S.load;
+  if(m && L && S.k.has(L.id)){
+    let c = L;
+    while(c !== m){ const pr = S.par.get(c.id); S.path.unshift(pr.kind); c = pr.p; }
+    for(const k of S.path) S.eta *= k === 'mesh' ? MESH_EFF : k === 'belt' ? BELT_EFF : 1;
+    S.G = -S.k.get(L.id)*R(L)*MM/(L.job === 'lift' ? L.lines : 1);   // metres of load travel per radian of motor
+  }
+  return S;
+}
+
+/* ---------------- where the load is drawn ---------------- */
+function objSize(o){
+  if(o.w && o.h) return {w:o.w, h:o.h};
+  const pic = emojiPic(o.e); if(!pic) return {w:o.w || o.h, h:o.h || o.w};
+  return o.h ? {w:pic.w*o.h/pic.h, h:o.h} : {w:o.w, h:pic.h*o.w/pic.w};
+}
+const partR = p => p.type === 'motor' ? motorGeom(p).R : outerR(p);
+// lowest point of the machine above an x-range, and its right-most point beside a y-range
+function machineBottom(x0, x1){ let v = -Infinity; for(const p of parts){ const r = partR(p); if(p.x + r >= x0 && p.x - r <= x1) v = Math.max(v, p.y + r); } return v; }
+function machineRight(y0, y1){ let v = -Infinity; for(const p of parts){ const r = partR(p); if(p.y + r >= y0 && p.y - r <= y1) v = Math.max(v, p.x + r); } return v; }
+const MIN_LIFT = 300;              // the machine moves up if a load could rise less than this
+function loadGeom(L){
+  const r = R(L), {w, h} = objSize(obj(L)), floor = view.floor, g = {w, h}, travel = L.travel || RACK_DEFAULT;
+  if(L.job === 'lift'){
+    let cx, minTop;
+    if(L.lines === 1){ g.ropeX = cx = L.x + r; minTop = L.y + r + 18; }
+    else { g.bw = 14 + 9*L.lines; g.bx = cx = L.x + r + 40 + g.bw/2; g.fy = L.y - r + 14; minTop = g.fy + 60; }
+    g.top = Math.max(minTop, machineBottom(cx - w/2, cx + w/2) + 24);   // it stops below the machine
+    g.room = floor - h - g.top; g.sMax = Math.max(0, g.room);
+    g.box = {x:cx - w/2, y:floor - h - clamp(L.s,0,g.sMax), w, h};
+    if(L.lines > 1) g.my = g.box.y - 14;
+  } else if(L.job === 'pull'){
+    g.ropeY = L.y - r;
+    const y0 = g.ropeY - h/2, y1 = g.ropeY + h/2;
+    const stop = Math.max(L.x + r + 30, machineRight(y0, y1) + 24);     // closest it may come
+    g.sMax = travel; g.start = stop + travel;
+    g.box = {x:g.start - clamp(L.s,0,g.sMax), y:y0, w, h};
+    g.shelfY = y1 + 1;
+  } else {
+    g.pinR = r;
+    g.rackY = L.y + r; g.shelfY = g.rackY + DED + 10;
+    // the load starts just clear of everything beside it
+    const start = Math.max(L.x + r + 24, machineRight(g.shelfY - h, g.shelfY - 2) + 14);
+    g.start = start; g.sMax = travel;
+    g.rackL = (start - L.x) + g.sMax + r + 24;               // long enough to stay under the pinion all the way
+    const s = clamp(L.s,0,g.sMax);
+    g.rackX = start - g.rackL + s;
+    g.box = {x:start + s, y:g.shelfY - h, w, h};
+  }
+  return g;
+}
+// Make room for the load: lift the whole machine if the load would hit the floor or have no room to rise.
+function ensureRoom(){
+  const L = loadPart(); if(!L) return;
+  const shift = d => { for(const p of parts) p.y += d; };
+  if(L.autoUp){ shift(L.autoUp); L.autoUp = 0; }            // undo the last automatic move first
+  const g = loadGeom(L);
+  const up = L.job === 'lift' ? Math.max(0, MIN_LIFT - g.room) : Math.max(0, g.shelfY - view.floor + 2);
+  if(up > 0){ shift(-up); L.autoUp = up; }
+  L.s = Math.min(L.s, loadGeom(L).sMax);
+}
+function drawKettlebell(b){
+  const cx = b.x + b.w/2, r = b.w/2, cy = b.y + b.h - r*1.02;
+  ctx.strokeStyle = '#3d4656'; ctx.lineWidth = b.w*.13; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(cx - r*.62, cy - r*.55); ctx.lineTo(cx - r*.62, b.y + b.w*.3);
+  ctx.arc(cx, b.y + b.w*.3, r*.62, Math.PI, 0); ctx.lineTo(cx + r*.62, cy - r*.55); ctx.stroke(); ctx.lineCap = 'butt';
+  const gr = ctx.createRadialGradient(cx - r*.35, cy - r*.35, r*.1, cx, cy, r);
+  gr.addColorStop(0, '#6b778a'); gr.addColorStop(1, '#2b3240');
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill();
+  ctx.fillStyle = '#2b3240'; ctx.fillRect(cx - r*.55, b.y + b.h - r*.12, r*1.1, r*.12);
+  ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = `700 ${r*.5}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('4', cx, cy + r*.08);
+}
+function drawObject(o, b){
+  if(o.draw) return o.draw(b);
+  const pic = emojiPic(o.e); if(pic) ctx.drawImage(pic.c, pic.x, pic.y, pic.w, pic.h, b.x, b.y, b.w, b.h);
+}
+
+/* ---------------- physics ---------------- */
+function inertia(p){ if(p.type === 'motor') return 0; const r = (R(p)+2)*MM; return 0.5*PLATE*Math.PI*r**4; }
+function physics(dt){
+  const S = sys, M = S.motor;
+  sim = {};
+  if(!M || S.jam || !motorOn){ omega = 0; return; }   // stopped motor brakes and holds the load
+  // each motor i turns k_i times as fast as the main one; seen from the main shaft it adds
+  //   torque k_i·dir_i·stall_i·throttle  and slows down with slope k_i²·stall_i/ω0_i
+  let drive = 0, sl = 0, I = 0;
+  for(const q of S.motors){ const mq = MOTORS[q.motor], k = S.k.get(q.id); drive += k*q.dir*mq.stall*throttle; sl += k*k*mq.stall/(mq.rpm*2*Math.PI/60); I += mq.I*k*k; }
+  sim.fight = S.motors.length > 1 && S.motors.some(q => Math.sign(S.k.get(q.id)*q.dir) !== Math.sign(M.dir));
+  // free-running motors: no load, so they spin at their no-load speed
+  for(const F of S.free){
+    let dr = 0, s2 = 0; for(const q of F.motors){ const mq = MOTORS[q.motor], k = F.k.get(q.id); dr += k*q.dir*mq.stall*throttle; s2 += k*k*mq.stall/(mq.rpm*2*Math.PI/60); }
+    F.m.freeAng = (F.m.freeAng || 0) + dr/s2*dt;
+  }
+  for(const p of S.order) I += inertia(p)*S.k.get(p.id)**2;
+  const L = S.load, linked = L && S.k.has(L.id), G = S.G, mass = linked ? obj(L).m : 0;
+  const geo = linked ? loadGeom(L) : null;
+  const solve = engaged => {
+    let Ie = I, ext = 0, fr = 0;
+    if(engaged){
+      Ie += mass*G*G;
+      if(L.job === 'lift') ext = -mass*GRAV*G*(omega*G >= 0 ? 1/S.eta : S.eta);
+      else fr = JOBS[L.job].mu*mass*GRAV*Math.abs(G)/S.eta;
+    }
+    const net = drive + ext;                                     // motor torque = drive − slope·ω (solved implicitly)
+    let w = (Ie*omega + dt*net)/(Ie + dt*sl);
+    if(fr > 0){
+      if(Math.abs(omega) < 1e-9 && Math.abs(net) <= fr) w = 0;
+      else {
+        const sg = Math.abs(omega) > 1e-9 ? Math.sign(omega) : Math.sign(net);
+        w = (Ie*omega + dt*(net - sg*fr))/(Ie + dt*sl);
+        if(Math.sign(w) !== sg) w = 0;
+      }
+    }
+    return w;
+  };
+  let w, engaged = false;
+  if(!linked) w = solve(false);
+  else {
+    w = solve(true); engaged = true;
+    if(L.s <= 1e-6 && w*G <= 0){            // load at its start: a rope can only pull, never push
+      const wf = solve(false);
+      if(wf*G < 0){ w = wf; engaged = false; sim.slack = true; } else { w = 0; sim.stuck = true; }
+    }
+    if(L.s >= geo.sMax - 1e-6 && w*G > 0){ w = 0; sim.atEnd = true; }
+  }
+  omega = w;
+  motorAngle += omega*dt;
+  if(engaged) L.s = clamp(L.s + G*omega*dt/MM, 0, geo.sMax);
+}
+const fT = x => { const a = Math.abs(x); return (a >= 10 ? Math.round(a) : a >= 1 ? a.toFixed(1) : a >= .01 ? a.toFixed(3) : a.toPrecision(2)) + ' N·m'; };
+// torque on a part = motor torque × gear ratio to that part × friction losses on the way
+const torqueAt = p => Math.abs(sim.tauM || 0) * (sys.effAt?.get(p.id) ?? 1) / Math.abs(sys.k.get(p.id));
+// What the machine can do right now (at the current power), from the motor's torque and the gearing.
+function stats(S){
+  const L = S.load, M = S.motor;
+  if(!M || !L || S.jam || !S.k.has(L.id)) return null;
+  let tau = 0, slope = 0;
+  for(const q of S.motors){ const mq = MOTORS[q.motor], k = S.k.get(q.id); tau += k*q.dir*mq.stall*throttle; slope += k*k*mq.stall/(mq.rpm*2*Math.PI/60); }
+  tau = Math.abs(tau); const G = Math.abs(S.G);
+  const mu = L.job === 'lift' ? 1 : JOBS[L.job].mu, m = obj(L).m;
+  const maxF = tau*S.eta/G;                                   // biggest force at the load (N)
+  const need = (L.job === 'lift' ? m*GRAV : mu*m*GRAV)*G/S.eta; // torque the motor must give for this load
+  const w = Math.max(0, (tau - need)/slope);                   // steady motor speed with this load
+  return {maxKg: maxF/(mu*GRAV), maxF, v: w*G*1000, ratio: 1/Math.abs(S.k.get(L.id)), job: L.job};
+}
+const kgTxt = kg => kg >= 1000 ? fmt(kg/1000) + ' t' : kg >= 1 ? fmt(kg) + ' kg' : fmt(kg*1000) + ' g';
+let change = null;    // last before → after comparison
+function trackChange(label, fn){
+  const before = stats(buildSystem());
+  fn();
+  sys = buildSystem();
+  const after = stats(sys);
+  change = before && after ? {label, before, after} : null;
+  showChange();
+}
+function showChange(){ if(sys) updateInfo(); }
+function measure(){
+  const S = sys, L = S.load, M = S.motor;
+  sim.tauM = 0;
+  if(M && motorOn && !S.jam) for(const q of S.motors){ const mq = MOTORS[q.motor], k = S.k.get(q.id); sim.tauM += k*(q.dir*mq.stall*throttle - mq.stall/(mq.rpm*2*Math.PI/60)*k*omega); }
+  sim.linked = !!(S.motor && L && S.k.has(L.id));
+  if(sim.linked){
+    const m = obj(L).m, F = L.job === 'lift' ? m*GRAV : JOBS[L.job].mu*m*GRAV;
+    sim.v = S.G*omega;
+    sim.need = F*Math.abs(S.G)/S.eta;
+  }
+}
+
+/* ---------------- angles for drawing ---------------- */
+function updateAngles(){
+  for(const p of parts) p.prevAng = p.ang ?? 0;
+  const groups = [{order:sys.order, par:sys.par, root:sys.motor, ang:motorAngle}, ...sys.free.map(F => ({order:F.order, par:F.par, root:F.m, ang:F.m.freeAng || 0}))];
+  for(const G of groups) for(const p of G.order){
+    if(p === G.root){ p.ang = G.ang; continue; }
+    const pr = G.par.get(p.id), a = pr.p;
+    if(pr.kind === 'axle') p.ang = a.ang;
+    else if(pr.kind === 'mesh'){            // line the teeth up with the gaps
+      const th = Math.atan2(p.y-a.y, p.x-a.x), frac = (th - a.ang)*a.teeth/(2*Math.PI);
+      p.ang = th + Math.PI - (0.5 - frac)*2*Math.PI/p.teeth;
+    } else p.ang = a.ang*pr.ratio;
+  }
+}
+
+/* ---------------- drawing ---------------- */
+function draw(){
+  const W = view.W, H = view.H, d = view.dpr, z = cam.z;
+  ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, W, H);
+  ctx.setTransform(d*z, 0, 0, d*z, d*cam.x, d*cam.y);
+  // visible part of the world
+  const x0 = -cam.x/z, x1 = (W - cam.x)/z, y0 = -cam.y/z, y1 = (H - cam.y)/z;
+  ctx.fillStyle = '#dadee5';
+  if(z > .35) for(let x = Math.floor(x0/50)*50; x < x1; x += 50) for(let y = view.floor - Math.ceil((view.floor - y0)/50)*50; y < Math.min(y1, view.floor); y += 50) ctx.fillRect(x - .75/z, y - .75/z, 1.5/z, 1.5/z);
+  ctx.fillStyle = '#e9ebef'; ctx.fillRect(x0, view.floor, x1 - x0, Math.max(0, y1 - view.floor) + 10);
+  ctx.strokeStyle = '#9aa3b0'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x0, view.floor); ctx.lineTo(x1, view.floor); ctx.stroke(); ctx.lineWidth = 1;
+  drawRuler(x0, x1, z);
+  drawRefs(z);
+
+  for(const p of parts) if(p.type === 'motor') drawMotorBody(p);
+  for(const p of parts.filter(p => p.type !== 'motor').sort((a,b) => ((a.layer||0) - (b.layer||0)) || (R(b)-R(a)))) drawWheel(p);
+  for(const p of parts) if(p.type === 'motor') drawMotorShaft(p);
+  for(const bl of belts) drawBelt(bl);
+  const L = loadPart(); if(L) drawLoad(L);
+  drawArrows();
+  if(selected && parts.includes(selected)) ring(selected, '#2f6fec');
+  for(const q of multi) if(parts.includes(q)) ring(q, '#2f6fec');
+  if(boxSel){
+    const x = Math.min(boxSel.x0, boxSel.x1), y = Math.min(boxSel.y0, boxSel.y1), w = Math.abs(boxSel.x1 - boxSel.x0), h = Math.abs(boxSel.y1 - boxSel.y0);
+    ctx.fillStyle = 'rgba(47,111,236,.07)'; ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = '#2f6fec'; ctx.lineWidth = 1/cam.z; ctx.setLineDash([5/cam.z, 4/cam.z]); ctx.strokeRect(x, y, w, h); ctx.setLineDash([]); ctx.lineWidth = 1;
+  }
+  if(beltFrom){
+    ring(beltFrom, '#e0741c');
+    const h = hitTest(mouse.x, mouse.y); if(h && h.type === 'pulley' && h !== beltFrom) ring(h, '#e0741c');
+    ctx.setLineDash([6,5]); ctx.strokeStyle = '#e0741c'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(beltFrom.x, beltFrom.y); ctx.lineTo(mouse.x, mouse.y); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1;
+  }
+  if(sys.jam && sys.jamAt){ ctx.strokeStyle = '#d64040'; ctx.lineWidth = 3; ctx.setLineDash([5,4]); ctx.beginPath(); ctx.arc(sys.jamAt.x, sys.jamAt.y, outerR(sys.jamAt)+6, 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1; }
+  if(placing){ ctx.globalAlpha = .5; for(const g of [...placing.parts].sort((a,b) => (a.layer||0) - (b.layer||0))) if(g.type === 'motor'){ drawMotorBody(g); drawMotorShaft(g); } else drawWheel(g); ctx.globalAlpha = 1; }
+  ctx.setTransform(d, 0, 0, d, 0, 0);
+  drawScaleBar(z, H);
+}
+// ---- real-world scale: 1 px of the world = 1 mm ----
+const lenTxt = mm => mm >= 1000 ? fmt(mm/1000) + ' m' : mm >= 10 ? fmt(mm/10) + ' cm' : mm ? mm + ' mm' : '0';
+// Everyday things at real size (1 px = 1 mm), standing on the floor just left of the machine.
+// Emoji are drawn from a cropped picture so the size is exact; the car is a drawn sedan with real proportions.
+const REFS = [
+  {k:'apple',  e:'🍎', name:'Apple',  w:80,   h:80,   txt:'8 cm',          on:true},
+  {k:'phone',  e:'📱', name:'Phone',  w:75,   h:150,  txt:'15 cm',         on:true},
+  {k:'cat',    e:'🐈', name:'Cat',    w:460,  h:300,  txt:'46 cm long',    on:false},
+  {k:'person', e:'🧍', name:'Person', h:1750,         txt:'1.75 m',        on:false},
+  {k:'car',          name:'Car',    w:4500, h:1450, txt:'4.5 m × 1.45 m', on:false, draw:drawSedan},
+];
+let refsX = 0;
+const refImg = {};
+function emojiPic(e){                  // render once, crop to the visible pixels
+  if(refImg[e]) return refImg[e];
+  const c = document.createElement('canvas'); c.width = c.height = 320;
+  const g = c.getContext('2d'); g.font = '240px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(e, 160, 170);
+  const d = g.getImageData(0, 0, 320, 320).data; let x0 = 320, y0 = 320, x1 = 0, y1 = 0;
+  for(let y = 0; y < 320; y++) for(let x = 0; x < 320; x++) if(d[(y*320 + x)*4 + 3] > 20){ x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  return refImg[e] = x1 > x0 ? {c, x:x0, y:y0, w:x1 - x0 + 1, h:y1 - y0 + 1} : null;
+}
+function drawSedan(x, F, L, H, col){    // side view, facing left
+  const r = 330, wy = F - r, fx = x + L*.19, bx = x + L*.8;
+  ctx.fillStyle = col || '#9fb0c4';
+  ctx.beginPath();
+  ctx.moveTo(x + 60, F - 230);                                   // front bumper
+  ctx.quadraticCurveTo(x, F - 300, x + 20, F - 640);
+  ctx.quadraticCurveTo(x + 60, F - 800, x + L*.16, F - 830);    // bonnet
+  ctx.lineTo(x + L*.33, F - 860);
+  ctx.quadraticCurveTo(x + L*.42, F - H, x + L*.5, F - H);       // windscreen + roof
+  ctx.lineTo(x + L*.68, F - H);
+  ctx.quadraticCurveTo(x + L*.78, F - H + 20, x + L*.86, F - 880); // rear window
+  ctx.lineTo(x + L*.97, F - 860);                                // boot
+  ctx.quadraticCurveTo(x + L, F - 820, x + L - 10, F - 600);
+  ctx.quadraticCurveTo(x + L, F - 280, x + L - 60, F - 230);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#e3eaf2';                                     // windows
+  ctx.beginPath(); ctx.moveTo(x + L*.355, F - 880); ctx.quadraticCurveTo(x + L*.43, F - H + 70, x + L*.5, F - H + 70);
+  ctx.lineTo(x + L*.575, F - H + 70); ctx.lineTo(x + L*.575, F - 880); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(x + L*.6, F - 880); ctx.lineTo(x + L*.6, F - H + 70); ctx.lineTo(x + L*.67, F - H + 70);
+  ctx.quadraticCurveTo(x + L*.76, F - H + 80, x + L*.83, F - 880); ctx.closePath(); ctx.fill();
+  for(const cx of [fx, bx]){                                     // wheels
+    ctx.fillStyle = '#f4f5f7'; ctx.beginPath(); ctx.arc(cx, wy, r + 40, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = '#5b6474'; ctx.beginPath(); ctx.arc(cx, wy, r, 0, 7); ctx.fill();
+    ctx.fillStyle = '#c7ced8'; ctx.beginPath(); ctx.arc(cx, wy, r*.5, 0, 7); ctx.fill();
+  }
+}
+function refSize(r){
+  if(r.draw) return {w:r.w, h:r.h};
+  const pic = emojiPic(r.e); if(!pic) return {w:0, h:0};
+  return r.w && r.h ? {w:r.w, h:r.h} : {w:pic.w*r.h/pic.h, h:r.h};
+}
+// where each visible reference stands: right to left from refsX
+function refLayout(){
+  let x = refsX; const out = [];
+  for(const r of REFS) if(r.on){ const sz = refSize(r); x -= sz.w; out.push({r, x, ...sz}); x -= Math.max(40, sz.w*.12); }
+  return out;
+}
+function drawRefs(z){
+  ctx.save();
+  for(const {r, x, w, h} of refLayout()){
+    ctx.globalAlpha = .35;
+    if(r.draw) r.draw(x, view.floor, w, h);
+    else { const pic = emojiPic(r.e); if(pic) ctx.drawImage(pic.c, pic.x, pic.y, pic.w, pic.h, x, view.floor - h, w, h); }
+    ctx.globalAlpha = .75; ctx.fillStyle = '#6b7482'; ctx.font = `${11/z}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.fillText(`${r.name} · ${r.txt}`, x + w/2, view.floor - h - 6/z);
+  }
+  ctx.restore();
+}
+function refreshRefs(){
+  $('#refSeg').innerHTML = REFS.map(r => `<button class="${r.on ? 'on' : ''}" data-k="${r.k}" title="${r.name} (${r.txt}) at real size">${r.e || '🚗'}</button>`).join('');
+}
+$('#refSeg').onclick = e => {
+  const b = e.target.closest('[data-k]'); if(!b) return;
+  const r = REFS.find(q => q.k === b.dataset.k); r.on = !r.on; refreshRefs();
+  if(r.on) fitView(true);       // zoom out if the new thing doesn't fit
+};
+function drawRuler(x0, x1, z){            // a tape measure along the floor
+  const minor = z >= .6 ? 10 : z >= .2 ? 50 : 100, major = z >= .35 ? 100 : z >= .15 ? 500 : 1000, F = view.floor;
+  ctx.strokeStyle = '#9aa3b0'; ctx.lineWidth = 1/z; ctx.beginPath();
+  for(let x = Math.ceil(x0/minor)*minor; x < x1; x += minor){
+    const big = x % major === 0, mid = !big && x % 50 === 0;
+    ctx.moveTo(x, F + 1/z); ctx.lineTo(x, F + (big ? 9 : mid ? 6 : 3.5)/z);
+  }
+  ctx.stroke();
+  ctx.fillStyle = '#8a93a3'; ctx.font = `${10/z}px system-ui`; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  for(let x = Math.ceil(x0/major)*major; x < x1; x += major) if(x >= 0) ctx.fillText(lenTxt(x), x + 2.5/z, F + 3/z);
+}
+function drawScaleBar(z, H){              // map-style scale bar, in screen space
+  const nice = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
+  const mm = nice.filter(v => v*z <= 150).pop() || 10, w = mm*z, x = 16, y = view.phone ? view.floor + 50 : H - 100;
+  ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); roundRect(x - 8, y - 30, Math.max(w, 120) + 16, 44, 8); ctx.fill();
+  ctx.strokeStyle = '#5b6474'; ctx.lineWidth = 1.5; ctx.beginPath();
+  ctx.moveTo(x, y - 5); ctx.lineTo(x, y + 4); ctx.lineTo(x + w, y + 4); ctx.lineTo(x + w, y - 5);
+  for(let i = 1; i < 10; i++){ const t = x + w*i/10; ctx.moveTo(t, y + 4); ctx.lineTo(t, y + (i === 5 ? -3 : 0)); }
+  ctx.stroke(); ctx.lineWidth = 1;
+  ctx.fillStyle = '#3a4252'; ctx.font = '600 12px system-ui'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillText(lenTxt(mm), x, y - 12);
+  ctx.fillStyle = '#8a93a3'; ctx.font = '11px system-ui'; ctx.textAlign = 'right';
+  ctx.fillText('grid dots: 5 cm', x + Math.max(w, 120), y - 12);
+}
+function ring(p, color){
+  ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.beginPath();
+  if(p.type === 'motor') ctx.arc(p.x, p.y, faceR(p)+10, 0, Math.PI*2);
+  else ctx.arc(p.x, p.y, outerR(p)+5, 0, Math.PI*2);
+  ctx.stroke(); ctx.lineWidth = 1;
+}
+function gearPath(cx, cy, N, r, ang){
+  const pa = 2*Math.PI/N, ro = r+ADD, rr = r-DED;
+  ctx.beginPath();
+  for(let k=0;k<N;k++){
+    const c = ang + k*pa;
+    [[rr,c-pa*.5],[rr,c-pa*.27],[ro,c-pa*.12],[ro,c+pa*.12],[rr,c+pa*.27]].forEach(([rad,a],i) => {
+      const x = cx+rad*Math.cos(a), y = cy+rad*Math.sin(a); (k === 0 && i === 0) ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+    });
+  }
+  ctx.closePath();
+}
+function hub(x, y, r){ ctx.fillStyle = '#5b6678'; ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill(); ctx.fillStyle = '#e9edf2'; ctx.beginPath(); ctx.arc(x,y,r*.4,0,7); ctx.fill(); }
+function drawWheel(p){
+  const ang = p.ang || 0, x = p.x, y = p.y, r = R(p), base = ctx.globalAlpha;
+  if(p.type === 'gear'){
+    const blur = Math.abs((p.ang ?? 0) - (p.prevAng ?? 0)) > Math.PI/p.teeth*0.9;  // too fast to see the teeth
+    gearPath(x, y, p.teeth, r, ang);
+    ctx.fillStyle = GEAR_COLORS[p.teeth] || '#d0d7e2'; ctx.globalAlpha = base*(blur ? .45 : .93); ctx.fill(); ctx.globalAlpha = base;
+    if(blur){ ctx.beginPath(); ctx.arc(x,y,r-DED+.5,0,7); ctx.fill(); }
+    else { ctx.strokeStyle = '#4d5a6e'; ctx.lineWidth = 1.2; ctx.stroke(); }
+    ctx.strokeStyle = '#4d5a6e'; ctx.lineWidth = 1.2;
+    if(r >= 40){
+      const n = r >= 90 ? 6 : 4, hr = (r-DED)*.22, hd = (r-DED)*.58;
+      ctx.fillStyle = 'rgba(255,255,255,.75)';
+      for(let i=0;i<n;i++){ const a = ang + (i+.5)*2*Math.PI/n; ctx.beginPath(); ctx.arc(x+hd*Math.cos(a), y+hd*Math.sin(a), hr, 0, 7); ctx.fill(); ctx.stroke(); }
+    } else { ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+(r-DED-2)*Math.cos(ang), y+(r-DED-2)*Math.sin(ang)); ctx.stroke(); }
+    ctx.lineWidth = 1;
+    hub(x, y, Math.min(9, r*.3));
+    if(r >= 37){
+      const ly = y + r - DED - 11;
+      ctx.font = '600 11px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); roundRect(x-13, ly-7, 26, 14, 7); ctx.fill();
+      ctx.fillStyle = '#2b3443'; ctx.fillText(p.teeth+'T', x, ly);
+    }
+  } else if(p.type === 'load' && p.job === 'push'){
+    return;
+  } else {
+    const drum = p.type === 'load';
+    ctx.strokeStyle = '#4d5a6e'; ctx.lineWidth = 1.2;
+    ctx.fillStyle = drum ? '#d8c09c' : '#cfd6e0'; ctx.beginPath(); ctx.arc(x,y,r+3,0,7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = drum ? '#b8996b' : '#aeb8c6'; ctx.beginPath(); ctx.arc(x,y,r-1,0,7); ctx.fill();
+    ctx.fillStyle = drum ? '#e8d6b8' : '#e4e9ef'; ctx.beginPath(); ctx.arc(x,y,Math.max(4,r-5),0,7); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = drum ? '#8a6b40' : '#6b778a'; ctx.lineWidth = Math.max(2, r*.08);
+    for(let i=0;i<3;i++){ const a = ang + i*2*Math.PI/3; ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+(r-6)*Math.cos(a), y+(r-6)*Math.sin(a)); ctx.stroke(); }
+    ctx.lineWidth = 1;
+    hub(x, y, Math.min(7, r*.35));
+  }
+}
+const faceR = m => 11;   // size of the round motor drawn on the canvas
+// The motor housing: a metal can seen at an angle, sitting behind the gears.
+const MOTOR_DIR = {x:-0.8, y:-0.6};
+function motorGeom(p){
+  if(MOTORS[p.motor].servo){ const R = 9, D = 26; return {R, D, bx:p.x + MOTOR_DIR.x*D, by:p.y + MOTOR_DIR.y*D}; }   // ~real SG90 size
+  const sz = MOTORS[p.motor].size, R = 14 + 18*sz, D = 40 + 50*sz;
+  return {R, D, bx:p.x + MOTOR_DIR.x*D, by:p.y + MOTOR_DIR.y*D};
+}
+function shade(hex, f){       // f > 0 lighter, f < 0 darker
+  const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.round(f > 0 ? v + (255 - v)*f : v*(1 + f)));
+  return `rgb(${c[0]},${c[1]},${c[2]})`;
+}
+function drawServoBody(p){                // the blue plastic box of a 9 g servo, seen from the side
+  const mt = MOTORS[p.motor], {R, D} = motorGeom(p), ang = Math.atan2(MOTOR_DIR.y, MOTOR_DIR.x);
+  ctx.save(); ctx.globalAlpha *= .8; ctx.translate(p.x, p.y); ctx.rotate(ang);
+  // wires out of the far end: brown, red, orange
+  [['#a07a5a', -4], ['#e88a8a', 0], ['#f0b070', 4]].forEach(([c, o]) => {
+    ctx.strokeStyle = c; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(D + 4, o*.6); ctx.bezierCurveTo(D + 20, o, D + 26, o + 14, D + 18 + o, 40); ctx.stroke();
+  });
+  ctx.strokeStyle = 'rgba(40,70,130,.35)'; ctx.lineWidth = 1;
+  // mounting tabs with screw holes
+  ctx.fillStyle = shade(mt.can, -.05); ctx.beginPath(); roundRect(-15, -R*.45, D + 31, R*.9, 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#fff'; for(const x of [-11, D + 12]){ ctx.beginPath(); ctx.arc(x, 0, 1.6, 0, 7); ctx.fill(); }
+  // body
+  const g = ctx.createLinearGradient(0, -R, 0, R);
+  g.addColorStop(0, shade(mt.can, .55)); g.addColorStop(.5, mt.can); g.addColorStop(1, shade(mt.can, -.1));
+  ctx.fillStyle = g; ctx.beginPath(); roundRect(-8, -R, D + 12, 2*R, 3); ctx.fill(); ctx.stroke();
+  // the raised gearbox top around the output shaft
+  ctx.fillStyle = shade(mt.can, .3); ctx.beginPath(); ctx.arc(0, 0, 7, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = 'rgba(40,70,130,.45)'; ctx.font = '600 6px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('SG90', D*.55, 0);
+  ctx.restore(); ctx.lineWidth = 1;
+}
+function drawMotorBody(p){
+  if(MOTORS[p.motor].servo) return drawServoBody(p);
+  const mt = MOTORS[p.motor], {R, D, bx, by} = motorGeom(p), ux = MOTOR_DIR.x, uy = MOTOR_DIR.y, nx = -uy, ny = ux;
+  const ang = Math.atan2(uy, ux), fx = p.x, fy = p.y;
+  ctx.save(); ctx.globalAlpha *= .8;
+  // mounting feet
+  if(mt.feet){
+    ctx.fillStyle = shade(mt.can, -.12);
+    ctx.beginPath(); ctx.moveTo(fx - R*.9, fy + R*.55); ctx.lineTo(fx + R*.9, fy + R*.55); ctx.lineTo(fx + R*1.15, fy + R + 8); ctx.lineTo(fx - R*1.15, fy + R + 8); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(bx - R*.8, by + R*.55); ctx.lineTo(fx - R*.6, fy + R*.55); ctx.lineTo(fx - R*.75, fy + R + 8); ctx.lineTo(bx - R*1.0, by + R + 8); ctx.closePath(); ctx.fill();
+  }
+  // wires out of the back
+  const wire = (off, col) => {
+    const sx = bx + nx*off, sy = by + ny*off;
+    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.bezierCurveTo(sx + ux*30, sy + uy*30, sx + ux*20 - 10, sy + 50, sx - 30 + off, sy + 70); ctx.stroke();
+    ctx.lineCap = 'butt';
+  };
+  wire(R*.35, '#e88a8a'); wire(-R*.35, '#8a93a3');
+  // the can: back half-circle + two sides + front circle
+  const g = ctx.createLinearGradient(fx + nx*R, fy + ny*R, fx - nx*R, fy - ny*R);
+  g.addColorStop(0, shade(mt.can, .6)); g.addColorStop(.4, mt.can); g.addColorStop(1, shade(mt.can, -.15));
+  ctx.fillStyle = g; ctx.strokeStyle = 'rgba(60,70,90,.28)'; ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(fx + nx*R, fy + ny*R); ctx.lineTo(bx + nx*R, by + ny*R);
+  ctx.arc(bx, by, R, ang + Math.PI/2, ang - Math.PI/2, true);
+  ctx.lineTo(fx - nx*R, fy - ny*R);
+  ctx.arc(fx, fy, R, ang - Math.PI/2, ang + Math.PI/2, true);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  // colour band (the motor's label)
+  const t0 = .38, t1 = .62, q = t => [fx + ux*D*t, fy + uy*D*t];
+  const [ax, ay] = q(t0), [cx2, cy2] = q(t1);
+  const gb = ctx.createLinearGradient(fx + nx*R, fy + ny*R, fx - nx*R, fy - ny*R);
+  gb.addColorStop(0, shade(mt.band, .5)); gb.addColorStop(.4, mt.band); gb.addColorStop(1, shade(mt.band, -.12));
+  ctx.fillStyle = gb;
+  ctx.beginPath();
+  ctx.moveTo(ax + nx*R, ay + ny*R); ctx.lineTo(cx2 + nx*R, cy2 + ny*R);
+  ctx.arc(cx2, cy2, R, ang + Math.PI/2, ang - Math.PI/2, false);
+  ctx.lineTo(ax - nx*R, ay - ny*R);
+  ctx.arc(ax, ay, R, ang - Math.PI/2, ang + Math.PI/2, true);
+  ctx.closePath(); ctx.fill();
+  // cooling fins / seams along the can
+  ctx.strokeStyle = mt.fins ? 'rgba(60,70,90,.14)' : 'rgba(255,255,255,.5)'; ctx.lineWidth = mt.fins ? 1.5 : 1;
+  const k = mt.fins ? 7 : 3;
+  for(let i=1;i<k;i++){
+    const o = -R + 2*R*i/k, h = Math.sqrt(R*R - o*o)*0;
+    ctx.beginPath(); ctx.moveTo(fx + nx*o + ux*R*.15, fy + ny*o + uy*R*.15); ctx.lineTo(bx + nx*o, by + ny*o); ctx.stroke();
+  }
+  // front end-bell (the round end the shaft comes out of)
+  const gf = ctx.createRadialGradient(fx - R*.3, fy - R*.3, R*.1, fx, fy, R);
+  gf.addColorStop(0, shade(mt.can, .65)); gf.addColorStop(1, shade(mt.can, -.05));
+  ctx.fillStyle = gf; ctx.strokeStyle = 'rgba(60,70,90,.3)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(fx, fy, R, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = 'rgba(60,70,90,.22)';
+  for(let i=0;i<4;i++){ const a = i*Math.PI/2 + Math.PI/4; ctx.beginPath(); ctx.arc(fx + R*.72*Math.cos(a), fy + R*.72*Math.sin(a), 2, 0, 7); ctx.fill(); }   // screws
+  ctx.restore(); ctx.lineWidth = 1;
+}
+function drawMotorShaft(p){
+  const a = p.ang || 0, mt = MOTORS[p.motor], fr = faceR(p), x = p.x, y = p.y;
+  // power ring: how far round it goes = motor power
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(x, y, fr, 0, 7); ctx.stroke();
+  if(throttle > 0){
+    ctx.strokeStyle = motorOn ? `hsl(${130 - 120*throttle}, 65%, 45%)` : '#9aa3b0'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(x, y, fr, -Math.PI/2, -Math.PI/2 + 2*Math.PI*throttle); ctx.stroke();
+  }
+  ctx.lineCap = 'butt';
+  // spinning shaft
+  ctx.fillStyle = '#d5dae1'; ctx.strokeStyle = '#2b3240'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.arc(x, y, 7, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x-5*Math.cos(a), y-5*Math.sin(a)); ctx.lineTo(x+5*Math.cos(a), y+5*Math.sin(a)); ctx.stroke(); ctx.lineWidth = 1;
+  // name tag below everything on this axle
+  const sz = Math.max(2*fr + 12, ...axleGroup(p).filter(q => q !== p).map(q => 2*outerR(q)+4));
+  const label = `⚡ ${mt.full} · ${Math.round(throttle*100)}%${motorOn ? '' : ' (stopped)'}`;
+  ctx.font = '600 11px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const tw = ctx.measureText(label).width + 12;
+  ctx.fillStyle = 'rgba(28,35,48,.86)'; ctx.beginPath(); roundRect(x-tw/2, y+sz/2+4, tw, 18, 6); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.fillText(label, x, y+sz/2+13.5);
+}
+function drawBelt(bl){
+  const a = byId(bl.a), b = byId(bl.b); if(!a || !b) return;
+  if(!beltOK(a,b)){ ctx.strokeStyle = '#d64040'; ctx.setLineDash([4,4]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); ctx.setLineDash([]); ctx.lineWidth = 1; return; }
+  const ra = R(a)+2, rb = R(b)+2, d = Math.hypot(b.x-a.x, b.y-a.y), th = Math.atan2(b.y-a.y, b.x-a.x);
+  const be = Math.acos(clamp((ra-rb)/d, -1, 1));
+  const P = (c, r, t) => [c.x + r*Math.cos(t), c.y + r*Math.sin(t)];
+  ctx.beginPath();
+  ctx.moveTo(...P(a, ra, th+be)); ctx.lineTo(...P(b, rb, th+be));
+  ctx.arc(b.x, b.y, rb, th+be, th-be, true);
+  ctx.lineTo(...P(a, ra, th-be));
+  ctx.arc(a.x, a.y, ra, th-be, th+be, true);
+  ctx.closePath();
+  ctx.strokeStyle = '#2d3340'; ctx.lineWidth = 5; ctx.stroke();
+  ctx.strokeStyle = '#8b93a1'; ctx.lineWidth = 2; ctx.setLineDash([7,9]); ctx.lineDashOffset = (a.ang || 0)*ra; ctx.stroke();
+  ctx.setLineDash([]); ctx.lineDashOffset = 0; ctx.lineWidth = 1;
+}
+function drawLoad(L){
+  const g = loadGeom(L), r = R(L); L._box = g.box;
+  ctx.strokeStyle = '#7a5a2e'; ctx.lineWidth = 2;
+  if(L.job === 'lift'){
+    if(L.lines === 1){ ctx.beginPath(); ctx.moveTo(g.ropeX, L.y); ctx.lineTo(g.ropeX, g.box.y-4); ctx.stroke(); }
+    else {
+      const n = L.lines, bx = g.bx, bw = g.bw, fy = g.fy, my = g.my, xs = i => bx - bw/2 + 7 + i*(bw-14)/(n-1);
+      ctx.strokeStyle = '#6b778a'; ctx.beginPath(); ctx.moveTo(bx, fy-9); ctx.lineTo(bx, fy-34); ctx.stroke();
+      ctx.fillStyle = '#6b778a'; ctx.fillRect(bx-24, fy-40, 48, 6);
+      ctx.strokeStyle = '#7a5a2e';
+      ctx.beginPath(); ctx.moveTo(L.x, L.y-r); ctx.lineTo(xs(0), L.y-r); ctx.lineTo(xs(0), fy); ctx.stroke();
+      for(let i=0;i<n;i++){ ctx.beginPath(); ctx.moveTo(xs(i), fy+6); ctx.lineTo(xs(i), my); ctx.stroke(); }
+      for(const yy of [fy, my]){ ctx.fillStyle = '#cfd6e0'; ctx.strokeStyle = '#4d5a6e'; ctx.lineWidth = 1.2; ctx.beginPath(); roundRect(bx-bw/2, yy-9, bw, 18, 7); ctx.fill(); ctx.stroke(); }
+      ctx.strokeStyle = '#7a5a2e'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(bx, my+9); ctx.lineTo(bx, g.box.y-4); ctx.stroke();
+    }
+  } else if(L.job === 'pull'){
+    ctx.beginPath(); ctx.moveTo(L.x, g.ropeY); ctx.lineTo(g.box.x, g.ropeY); ctx.stroke();
+    ctx.strokeStyle = '#9aa3b0'; ctx.beginPath(); ctx.moveTo(g.start - g.sMax - 10, g.shelfY); ctx.lineTo(g.start + g.w + 30, g.shelfY); ctx.stroke();
+  } else {
+    // floor for the box, starting where the box starts
+    ctx.strokeStyle = '#9aa3b0'; ctx.beginPath(); ctx.moveTo(g.start, g.shelfY); ctx.lineTo(g.start + g.sMax + g.w + 30, g.shelfY); ctx.stroke();
+    // toothed rack: one path with teeth on top, so it reads as a single bar
+    const pitch = Math.PI*2*MOD, top = g.rackY - ADD, root = g.rackY + DED, bot = g.shelfY - 1;
+    const x0 = g.rackX, x1 = g.rackX + g.rackL;
+    // teeth line up with the pinion: rack moves exactly with the pinion's rim
+    const ph = (((L.x - (L.ang || 0)*g.pinR - x0) % pitch) + pitch) % pitch;
+    ctx.beginPath(); ctx.moveTo(x0, bot); ctx.lineTo(x0, root);
+    for(let x = x0 + ph - pitch; x < x1; x += pitch){
+      const pts = [[x - pitch*.25, root], [x - pitch*.12, top], [x + pitch*.12, top], [x + pitch*.25, root]];
+      for(const [px, py] of pts) if(px > x0 && px < x1) ctx.lineTo(px, py);
+    }
+    ctx.lineTo(x1, root); ctx.lineTo(x1, bot); ctx.closePath();
+    ctx.fillStyle = '#b9c1cc'; ctx.strokeStyle = '#3d4656'; ctx.lineWidth = 1.4; ctx.fill(); ctx.stroke();
+    // pinion on top
+    const N = L.pin || PIN_N, a = L.ang || 0;
+    gearPath(L.x, L.y, N, g.pinR, a);
+    ctx.fillStyle = '#e0b46a'; ctx.fill(); ctx.strokeStyle = '#5a4220'; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.strokeStyle = '#5a4220'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(L.x, L.y); ctx.lineTo(L.x + (g.pinR-DED-1)*Math.cos(a), L.y + (g.pinR-DED-1)*Math.sin(a)); ctx.stroke();
+    hub(L.x, L.y, 6);
+  }
+  ctx.lineWidth = 1;
+  const o = obj(L), b = g.box;
+  ctx.save(); drawObject(o, b); ctx.restore();
+  ctx.font = `600 ${12/cam.z}px system-ui`; ctx.fillStyle = '#3a4252'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+  ctx.fillText(o.m >= 1 ? fmt(o.m)+' kg' : fmt(o.m*1000)+' g', b.x + b.w/2, b.y - 5/cam.z);
+}
+function drawArrows(){
+  if(!sys.motor) return;
+  const seen = new Set();
+  for(const p of [...sys.order].sort((a,b) => outerR(b) - outerR(a))){
+    const key = Math.round(p.x)+','+Math.round(p.y); if(seen.has(key)) continue; seen.add(key);
+    const w = sys.k.get(p.id)*omega, tq = torqueAt(p);
+    const spinning = Math.abs(w) >= 0.02; if(!spinning && tq < 1e-6) continue;
+    const grp = axleGroup(p), mg = grp.find(q => q.type === 'motor');
+    let rr = Math.max(...grp.map(outerR)); if(mg) rr = Math.max(rr, motorGeom(mg).R + 6);
+    const lx = mg && rr <= motorGeom(mg).R + 6 ? p.x + motorGeom(mg).R*.6 : p.x;   // keep motor labels off the motor can
+    const cw = w > 0, col = cw ? '#2f6fec' : '#e0741c', R0 = rr + 9, a0 = -Math.PI/2-.45, a1 = -Math.PI/2+.45;
+    ctx.font = '600 11px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    if(tq >= 1e-6){ ctx.fillStyle = '#7b3fe4'; ctx.fillText(`⟳ ${fT(tq)}`, lx, p.y - R0 - (spinning ? 19 : 6)); }
+    if(!spinning) continue;
+    ctx.strokeStyle = col; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(p.x, p.y, R0, a0, a1); ctx.stroke(); ctx.lineWidth = 1;
+    const ae = cw ? a1 : a0, dir = cw ? 1 : -1, ex = p.x + R0*Math.cos(ae), ey = p.y + R0*Math.sin(ae), tx = -Math.sin(ae)*dir, ty = Math.cos(ae)*dir;
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(ex+tx*8, ey+ty*8); ctx.lineTo(ex-ty*5, ey+tx*5); ctx.lineTo(ex+ty*5, ey-tx*5); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = col; ctx.fillText(`${fmt(Math.abs(rpm(w)))} rpm`, lx, p.y - R0 - 6);
+  }
+}
+
+/* ---------------- mouse ---------------- */
+const inBox = (b, x, y) => x >= b.x && x <= b.x+b.w && y >= b.y && y <= b.y+b.h;
+function hitTest(x, y){
+  const L = loadPart();
+  if(L && L._box && inBox(L._box, x, y)) return L;
+  for(const m0 of motors()) if(Math.hypot(x-m0.x, y-m0.y) <= faceR(m0) + 6) return m0;
+  for(const m0 of motors()){   // anywhere on the motor can, if no gear is in front
+    const {R, bx, by} = motorGeom(m0), vx = bx - m0.x, vy = by - m0.y, t = clamp(((x-m0.x)*vx + (y-m0.y)*vy)/(vx*vx + vy*vy), 0, 1);
+    const onCan = Math.hypot(x - (m0.x + vx*t), y - (m0.y + vy*t)) <= R;
+    if(onCan && !parts.some(q => q.type !== 'motor' && Math.hypot(x-q.x, y-q.y) <= outerR(q))) return m0;
+  }
+  if(L && Math.hypot(x-L.x, y-L.y) <= outerR(L)) return L;
+  if(L && L.job === 'push'){ const g = loadGeom(L); if(x >= g.rackX && x <= g.rackX + g.rackL && y >= g.rackY - ADD - 4 && y <= g.shelfY) return L; }
+  for(const p of parts.filter(p => p.type !== 'motor').sort((a,b) => ((b.layer||0) - (a.layer||0)) || (R(a)-R(b)))) if(Math.hypot(x-p.x, y-p.y) <= outerR(p)) return p;
+  const m = motorPart();
+  return null;
+}
+// Where should a part (or a stack of parts on one axle) land if dropped at x,y?
+// Snaps onto another part's centre (same axle), or so that one of its gears meshes with other gears.
+function snapPos(group, x, y, exclude){
+  let best = null, bd = 16;
+  for(const q of parts){
+    if(exclude.has(q) || group.some(p => p.type === q.type && (p.type === 'motor' || p.type === 'load'))) continue;
+    const d = Math.hypot(x-q.x, y-q.y); if(d < bd){ best = {x:q.x, y:q.y, axle:q}; bd = d; }
+  }
+  if(best) return best;
+  const gs = parts.filter(q => q.type === 'gear' && !exclude.has(q)), tol = 18;
+  let pick = null, pe = tol;
+  for(const p of group.filter(p => p.type === 'gear')){
+    for(let i=0;i<gs.length;i++) for(let j=i+1;j<gs.length;j++){       // touching two gears at once
+      const a = gs[i], b = gs[j], ra = R(p)+R(a), rb = R(p)+R(b), d = Math.hypot(b.x-a.x, b.y-a.y);
+      if(d < 1.5 || d > ra+rb || d < Math.abs(ra-rb)) continue;
+      const l = (ra*ra - rb*rb + d*d)/(2*d), h = Math.sqrt(Math.max(0, ra*ra - l*l)), mx = a.x + l*(b.x-a.x)/d, my = a.y + l*(b.y-a.y)/d;
+      if((a.layer||0) !== (b.layer||0)) continue;
+      for(const s of [1,-1]){ const px = mx + s*h*(b.y-a.y)/d, py = my - s*h*(b.x-a.x)/d, e = Math.hypot(px-x, py-y) - 4; if(e < pe){ pe = e; pick = {x:px, y:py, p, q:a}; } }
+    }
+    for(const q of gs){ const d = Math.hypot(x-q.x, y-q.y), D = R(p)+R(q); if(d > .1 && Math.abs(d-D) < pe){ pe = Math.abs(d-D); pick = {x:q.x+(x-q.x)/d*D, y:q.y+(y-q.y)/d*D, p, q}; } }
+  }
+  return pick || {x, y};
+}
+// After snapping, move gears to the right layer: a meshing gear joins its partner's layer,
+// a gear dropped onto another gear's axle stacks on top of it.
+function setLayers(group, s){
+  const gears = group.filter(g => g.type === 'gear'); if(!gears.length) return;
+  let shift = 0;
+  if(s.q) shift = (s.q.layer||0) - (s.p.layer||0);
+  else if(s.axle){
+    const below = parts.filter(q => q.type === 'gear' && !group.includes(q) && sameAxle(q, s.axle));
+    if(!below.length) return;
+    shift = Math.max(...below.map(q => q.layer||0)) + 1 - Math.min(...gears.map(g => g.layer||0));
+  } else return;
+  for(const g of gears) g.layer = (g.layer||0) + shift;
+}
+const screen = e => { const r = cv.getBoundingClientRect(); return {x:e.clientX - r.left, y:e.clientY - r.top}; };
+const pos = e => { const s = screen(e); return {x:(s.x - cam.x)/cam.z, y:(s.y - cam.y)/cam.z}; };
+let pan = null;
+function zoomAt(sx, sy, nz){
+  nz = clamp(nz, .05, 3);
+  cam.x = sx - (sx - cam.x)*nz/cam.z; cam.y = sy - (sy - cam.y)*nz/cam.z; cam.z = nz;
+  $('#zoomFit').textContent = Math.round(nz*100) + '%';
+}
+cv.addEventListener('wheel', e => { e.preventDefault(); const s = screen(e); zoomAt(s.x, s.y, cam.z*Math.exp(-e.deltaY*0.0015)); }, {passive:false});
+$('#zoomIn').onclick = () => zoomAt(view.W/2, view.H/2, cam.z*1.25);
+$('#zoomOut').onclick = () => zoomAt(view.W/2, view.H/2, cam.z/1.25);
+$('#zoomFit').onclick = () => fitView();
+// Normal screens: 100 %. Phones: zoom out so the whole machine fits between the card and the floor.
+function fitView(refs = false){
+  cam.x = 0; cam.y = 0; cam.z = 1;
+  if(parts.length){
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity;
+    if(refs) for(const q of refLayout()){ x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x + q.w); y0 = Math.min(y0, view.floor - q.h - 30); }
+    for(const p of parts){
+      const r = p.type === 'motor' ? motorGeom(p).D + motorGeom(p).R : outerR(p);
+      x0 = Math.min(x0, p.x - r); x1 = Math.max(x1, p.x + r); y0 = Math.min(y0, p.y - r);
+    }
+    const L = loadPart(); if(L){ const g = loadGeom(L), b = g.box; y0 = Math.min(y0, b.y - 20); x0 = Math.min(x0, b.x); x1 = Math.max(x1, b.x + b.w + (L.job === 'push' ? g.sMax - clamp(L.s, 0, g.sMax) : 0)); }   // whole push travel
+    const cvTop = cv.getBoundingClientRect().top, F = view.floor;
+    const top = (view.phone ? $('.info').getBoundingClientRect().bottom : $('.add').getBoundingClientRect().bottom) - cvTop + 12;
+    const left = 16, right = view.phone ? view.W - 16 : view.W - $('.info').offsetWidth - 28;   // keep clear of the info card
+    const z = clamp(Math.min(1, (right - left)/(x1 - x0), (F - top)/Math.max(1, F - y0 + 24)), .05, 1);
+    if(view.phone || refs || z < 1){ cam.z = z; cam.x = (left + right)/2 - (x0 + x1)/2*z; cam.y = F*(1 - z); }   // big screens stay at 100 % when everything fits
+  }
+  $('#zoomFit').textContent = Math.round(cam.z*100) + '%';
+}
+$('#infoMore').onclick = () => { const o = $('.info').classList.toggle('open'); $('#infoMore').textContent = o ? 'Less ▴' : 'Details ▾'; };
+
+const touches = new Map(); let pinch = null;
+const pinchState = () => { const [a, b] = [...touches.values()]; return {d:Math.hypot(a.x-b.x, a.y-b.y), mx:(a.x+b.x)/2, my:(a.y+b.y)/2}; };
+cv.addEventListener('pointerdown', e => {
+  if(e.pointerType !== 'touch') return;
+  touches.set(e.pointerId, screen(e));
+  if(touches.size === 2){
+    drag = null; boxSel = null; pan = null;
+    const st = pinchState(); pinch = {...st, z:cam.z, wx:(st.mx - cam.x)/cam.z, wy:(st.my - cam.y)/cam.z};
+    e.stopImmediatePropagation();
+  }
+}, true);
+cv.addEventListener('pointermove', e => {
+  if(!touches.has(e.pointerId)) return;
+  touches.set(e.pointerId, screen(e));
+  if(pinch && touches.size >= 2){
+    const st = pinchState(), nz = clamp(pinch.z*st.d/pinch.d, .05, 3);
+    cam.z = nz; cam.x = st.mx - pinch.wx*nz; cam.y = st.my - pinch.wy*nz;
+    $('#zoomFit').textContent = Math.round(nz*100) + '%';
+    e.stopImmediatePropagation();
+  }
+}, true);
+const touchEnd = e => {
+  if(!touches.has(e.pointerId)) return;
+  touches.delete(e.pointerId);
+  if(pinch){ if(touches.size < 2) pinch = null; drag = null; boxSel = null; pan = null; e.stopImmediatePropagation(); }
+};
+cv.addEventListener('pointerup', touchEnd, true);
+cv.addEventListener('pointercancel', e => { touchEnd(e); drag = null; boxSel = null; pan = null; }, true);
+cv.addEventListener('pointerdown', e => {
+  const {x, y} = pos(e);
+  const startPan = () => { const s = screen(e); pan = {sx:s.x, sy:s.y, cx:cam.x, cy:cam.y}; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; };
+  if(e.button === 1 || e.button === 2){ e.preventDefault(); return startPan(); }
+  if(placing){
+    for(const g of placing.parts){ g.id = nextId++; parts.push(g); }
+    const first = placing.parts[placing.parts.length-1]; alignMotors(placing.parts); placing = null; select(first); return;
+  }
+  const hit = hitTest(x, y);
+  if(beltFrom){
+    if(hit && hit.type === 'pulley' && hit !== beltFrom && !sameAxle(hit, beltFrom)) belts.push({a:beltFrom.id, b:hit.id});
+    beltFrom = null; select(hit); return;
+  }
+  if(hit && multi.includes(hit)){
+    if(e.shiftKey){ setMulti(multi.filter(q => !axleGroup(hit).includes(q))); return; }   // shift-click removes from the selection
+    drag = {multi:true, lx:x, ly:y}; cv.setPointerCapture(e.pointerId); return;          // drag moves everything selected
+  }
+  if(hit && e.shiftKey && (multi.length || selected)){                                     // shift-click adds to the selection
+    const base = multi.length ? multi : axleGroup(selected);
+    setMulti([...new Set([...base, ...axleGroup(hit)])]); return;
+  }
+  if(!hit){
+    if(e.pointerType === 'touch') return startPan();
+    boxSel = {x0:x, y0:y, x1:x, y1:y, add:e.shiftKey ? [...multi] : []};
+    if(!e.shiftKey) select(null);
+    cv.setPointerCapture(e.pointerId); return;
+  }
+  select(hit);
+  if(hit && !(hit.type === 'load' && hit._box && inBox(hit._box, x, y))){
+    drag = {p:hit, group:e.shiftKey ? [hit] : axleGroup(hit), ox:x-hit.x, oy:y-hit.y};
+    cv.setPointerCapture(e.pointerId);
+  }
+});
+cv.addEventListener('pointermove', e => {
+  const {x, y} = pos(e); mouse.x = x; mouse.y = y;
+  if(pan){ const s = screen(e); cam.x = pan.cx + s.x - pan.sx; cam.y = pan.cy + s.y - pan.sy; return; }
+  if(placing){ const s = snapPos(placing.parts, x, y, new Set()); for(const g of placing.parts){ g.x = s.x; g.y = s.y; } setLayers(placing.parts, s); return; }
+  if(boxSel){ boxSel.x1 = x; boxSel.y1 = y; return; }
+  if(drag && drag.multi){
+    let dx = x - drag.lx, dy = y - drag.ly;
+    const low = Math.max(...multi.map(q => q.y)); dy = Math.min(dy, view.floor - 10 - low);   // nothing goes below the floor
+    for(const q of multi){ q.x += dx; q.y += dy; }
+    drag.lx += dx; drag.ly += dy; return;
+  }
+  if(drag){
+    const s = snapPos(drag.group, x-drag.ox, Math.min(y-drag.oy, view.floor-10), new Set(drag.group));
+    const dx = s.x - drag.p.x, dy = s.y - drag.p.y;
+    for(const q of drag.group){ q.x += dx; q.y += dy; }
+    setLayers(drag.group, s);
+    return;
+  }
+  const h = hitTest(x, y);
+  cv.style.cursor = beltFrom ? (h && h.type === 'pulley' ? 'pointer' : 'crosshair') : h ? 'grab' : 'default';
+});
+cv.addEventListener('pointerup', () => {
+  if(drag) alignMotors(drag.multi ? multi : drag.group);
+  if(boxSel){
+    const b = boxSel, x0 = Math.min(b.x0, b.x1), x1 = Math.max(b.x0, b.x1), y0 = Math.min(b.y0, b.y1), y1 = Math.max(b.y0, b.y1);
+    boxSel = null;
+    if(x1 - x0 > 4 || y1 - y0 > 4){
+      const inside = parts.filter(q => q.x >= x0 && q.x <= x1 && q.y >= y0 && q.y <= y1);
+      setMulti([...new Set([...b.add, ...inside.flatMap(q => axleGroup(q))])]);
+    }
+  }
+  drag = null; if(pan){ pan = null; cv.style.cursor = 'default'; } });
+cv.addEventListener('contextmenu', e => e.preventDefault());
+window.addEventListener('keydown', e => {
+  if(e.key === 'Escape'){ placing = null; beltFrom = null; select(null); }
+  if((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a'){ e.preventDefault(); setMulti([...parts]); }
+  if((e.key === 'Delete' || e.key === 'Backspace') && multi.length) removeMany();
+  if(e.key === ' ' && e.target.tagName !== 'BUTTON'){ e.preventDefault(); setMotor(!motorOn); }
+  if((e.key === 'Delete' || e.key === 'Backspace') && selected && selected.type !== 'load' && (selected.type !== 'motor' || motors().length > 1)) removePart(selected);
+});
+// a motor that has just been connected turns the same way as the main motor, so they help each other
+function alignMotors(list){
+  sys = buildSystem(); const M = sys.motor;
+  for(const q of list) if(q.type === 'motor' && q !== M && sys.k.has(q.id)) q.dir = Math.sign(sys.k.get(q.id))*M.dir;
+  setThrottle(throttle);   // refresh the watts readout
+}
+function startPlacing(list){
+  beltFrom = null; select(null);
+  const x = mouse.x > 0 ? mouse.x : view.W/2, y = mouse.y > 0 ? mouse.y : view.H/2;
+  placing = {parts:list.map(t => ({...t, ang:0, x, y}))};
+}
+function removePart(p){ parts = parts.filter(q => q !== p); sys = buildSystem(); setThrottle(throttle); belts = belts.filter(b => b.a !== p.id && b.b !== p.id); select(null); }
+$('#addGear').onclick = () => startPlacing([{type:'gear', teeth:20}]);
+$('#addDouble').onclick = () => startPlacing([{type:'gear', teeth:40, layer:0}, {type:'gear', teeth:10, layer:1}]);
+$('#addPulley').onclick = () => startPlacing([{type:'pulley', r:30}]);
+$('#addMotor').onclick = () => startPlacing([{type:'motor', motor:selMotor()?.motor || 'tiny', dir:selMotor()?.dir || 1}]);
+
+/* ---------------- small popup over the selected part ---------------- */
+const removable = q => q.type === 'gear' || q.type === 'pulley' || (q.type === 'motor' && motors().length > 1);
+function removeMany(){
+  const gone = new Set(multi.filter(removable).map(q => q.id));
+  parts = parts.filter(q => !gone.has(q.id)); belts = belts.filter(b => !gone.has(b.a) && !gone.has(b.b)); select(null);
+}
+function setMulti(list){
+  list = list.filter(q => parts.includes(q));
+  if(list.length <= 1){ select(list[0] || null); return; }
+  select(null); multi = list;
+  const n = list.filter(removable).length, pop = $('#pop');
+  pop.innerHTML = `<b>${list.length} parts</b><span style="color:var(--muted);font-size:12px">drag one to move all</span>`
+    + (n ? `<button class="btn" data-a="mdel" title="Remove the selected gears and pulleys">🗑 ${n}</button>` : '');
+  pop.classList.add('show');
+}
+function select(p){
+  selected = p; multi = [];
+  const pop = $('#pop');
+  const isDrum = p && p.type === 'load';
+  if(p && p.type === 'motor'){
+    pop.innerHTML = `<button class="btn" data-a="pminus">−</button><b>⚡ ${Math.round(throttle*100)}%</b><button class="btn" data-a="pplus">+</button>`
+      + `<button class="btn" data-a="run">${motorOn ? '■ Stop' : '▶ Start'}</button><button class="btn" data-a="rev" title="Reverse">⇄</button>`
+      + `<button class="btn" data-a="dup" title="Add another motor like this one">⧉ Copy</button>`
+      + (motors().length > 1 ? `<button class="btn" data-a="del" title="Remove this motor">🗑</button>` : '');
+    pop.classList.add('show'); return;
+  }
+  if(!p || (p.type !== 'gear' && p.type !== 'pulley' && !isDrum)){ pop.classList.remove('show'); return; }
+  const hasBelt = belts.some(b => b.a === p.id || b.b === p.id);
+  pop.innerHTML = isDrum
+    ? `<button class="btn" data-a="minus">−</button><b>${p.job === 'push' ? `Pinion ${p.pin || PIN_N} teeth · Ø${fmt(2*R(p))} mm` : `Drum Ø${2*R(p)} mm`}</b><button class="btn" data-a="plus">+</button>`
+      + (p.job === 'push' ? `<span style="width:1px;align-self:stretch;background:var(--line);margin:2px 3px"></span><button class="btn" data-a="rminus">−</button><b title="How far the bar can push">Bar travel ${lenTxt(p.travel || RACK_DEFAULT)}</b><button class="btn" data-a="rplus">+</button>` : '')
+    : p.type === 'gear'
+    ? `<button class="btn" data-a="minus">−</button><b title="Diameter where the teeth mesh (pitch). Tip to tip: Ø${2*(R(p)+ADD)} mm">${p.teeth} teeth · Ø${fmt(2*R(p))} mm</b><button class="btn" data-a="plus">+</button><button class="btn" data-a="dup" title="Duplicate">⧉ Copy</button><button class="btn" data-a="del" title="Remove">🗑</button>`
+    : `<button class="btn" data-a="minus">−</button><b>Ø${2*p.r} mm</b><button class="btn" data-a="plus">+</button>`
+      + (hasBelt ? `<button class="btn" data-a="unbelt">Cut belt</button>` : `<button class="btn" data-a="belt">🔗 Belt to…</button>`)
+      + `<button class="btn" data-a="dup" title="Duplicate">⧉ Copy</button><button class="btn" data-a="del" title="Remove">🗑</button>`;
+  pop.classList.add('show');
+}
+$('#pop').addEventListener('click', e => {
+  const a = e.target.closest('[data-a]')?.dataset.a, p = selected;
+  if(a === 'mdel') return removeMany();
+  if(!a || !p) return;
+  if(a === 'pplus' || a === 'pminus'){ setThrottle(throttle + (a === 'pplus' ? .1 : -.1)); return select(p); }
+  if(a === 'run'){ setMotor(!motorOn); return select(p); }
+  if(a === 'rev'){ p.dir *= -1; omega = 0; return; }
+  if(a === 'dup' && p.type === 'motor'){ startPlacing([{type:'motor', motor:p.motor, dir:p.dir}]); for(const q of placing.parts){ q.x = p.x + 90; q.y = p.y; } return; }
+  if(a === 'del') return removePart(p);
+  if(a === 'dup'){
+    // copy the gear (with any gears stacked on its axle, e.g. a double gear) and let the user place it
+    const stack = p.type === 'gear' ? axleGroup(p).filter(q => q.type === 'gear') : [p];
+    const copy = stack.map(({id, ang, prevAng, _box, ...rest}) => rest);
+    startPlacing(copy);
+    const g = placing.parts, nx = p.x + outerR(p) + 30, ny = p.y;
+    for(const q of g){ q.x = nx; q.y = ny; q.layer = q.layer || 0; }
+    return;
+  }
+  if(a === 'belt'){ beltFrom = p; $('#pop').classList.remove('show'); return; }
+  if(a === 'unbelt') belts = belts.filter(b => b.a !== p.id && b.b !== p.id);
+  if(a === 'rplus' || a === 'rminus'){
+    const cur = p.travel || RACK_DEFAULT, i = RACK_SIZES.indexOf(cur);
+    p.travel = RACK_SIZES[clamp((i < 0 ? 2 : i) + (a === 'rplus' ? 1 : -1), 0, RACK_SIZES.length - 1)];
+    p.s = Math.min(p.s, p.travel); return select(p);
+  }
+  if(a === 'plus' || a === 'minus') trackChange(p.type === 'gear' ? 'Gear size changed' : p.type === 'pulley' ? 'Pulley size changed' : p.job === 'push' ? 'Pinion changed' : 'Drum size changed', () => {
+    const pin = p.type === 'load' && p.job === 'push';
+    const list = p.type === 'gear' ? TEETH : pin ? PIN_SIZES : p.type === 'load' ? DRUM_SIZES : PULLEY_R, cur = p.type === 'gear' ? p.teeth : pin ? (p.pin || PIN_N) : R(p);
+    const nv = list[clamp(list.indexOf(cur) + (a === 'plus' ? 1 : -1), 0, list.length-1)];
+    // keep a meshed gear in mesh: slide its axle along the line to its partner
+    const partner = p.type === 'gear' ? parts.find(q => q.type === 'gear' && (q.layer||0) === (p.layer||0) && !sameAxle(p,q) && Math.abs(Math.hypot(q.x-p.x,q.y-p.y) - R(p) - R(q)) < 2) : null;
+    const group = axleGroup(p);
+    if(p.type === 'gear') p.teeth = nv; else if(pin){ p.pin = nv; p.s = Math.min(p.s, loadGeom(p).sMax); } else p.r = nv;
+    if(p.type === 'load') ensureRoom();
+    if(partner){
+      const d = Math.hypot(p.x-partner.x, p.y-partner.y), D = R(p) + R(partner);
+      const dx = partner.x + (p.x-partner.x)/d*D - p.x, dy = partner.y + (p.y-partner.y)/d*D - p.y;
+      for(const q of group){ q.x += dx; q.y += dy; }
+    }
+  });
+  select(p);
+});
+function placePop(){
+  const p = selected, pop = $('#pop');
+  if(multi.length && pop.classList.contains('show')){
+    const top = Math.min(...multi.map(q => q.y - (q.type === 'motor' ? faceR(q) + 12 : outerR(q))));
+    const cx = (Math.min(...multi.map(q => q.x)) + Math.max(...multi.map(q => q.x)))/2;
+    pop.style.left = clamp(cx*cam.z + cam.x, pop.offsetWidth/2 + 4, view.W - pop.offsetWidth/2 - 4) + 'px'; pop.style.top = (top*cam.z + cam.y - 34) + 'px'; return;
+  }
+  if(!p || !pop.classList.contains('show')) return;
+  pop.style.left = clamp(p.x*cam.z + cam.x, pop.offsetWidth/2 + 4, view.W - pop.offsetWidth/2 - 4) + 'px'; pop.style.top = ((p.y - (p.type === 'motor' ? faceR(p) + 12 : outerR(p)))*cam.z + cam.y - 34) + 'px';
+}
+
+/* ---------------- bottom dock ---------------- */
+function seg(el, items, cur, fn){
+  el.innerHTML = items.map(([v, label, title]) => `<button data-v="${v}" class="${String(cur) === String(v) ? 'on' : ''}" title="${title || ''}">${label}</button>`).join('');
+  el.onclick = e => { const b = e.target.closest('[data-v]'); if(b){ fn(b.dataset.v); refreshDock(); } };
+}
+function refreshDock(){
+  const M = selMotor(), L = loadPart();
+  seg($('#motorSeg'), Object.entries(MOTORS).map(([k,m]) => [k, m.name, `${m.full}: ${m.stall} N·m, ${m.rpm} rpm`]), M?.motor, v => { const T = selMotor(); trackChange('Motor changed', () => { T.motor = v; omega = 0; setThrottle(throttle); }); });
+  seg($('#jobSeg'), Object.entries(JOBS).map(([k,j]) => [k, j.name]), L?.job, v => { L.job = v; L.s = 0; ensureRoom(); fitView(); });
+  seg($('#objSeg'), OBJECTS.map(o => [o.k, o.e, `${o.name} (${o.m >= 1 ? o.m+' kg' : o.m*1000+' g'})`]), L?.obj, v => { L.obj = v; L.s = 0; ensureRoom(); fitView(); });
+  seg($('#linesSeg'), [1,2,4].map(n => [n, n]), L?.lines, v => { trackChange('Rope lines changed', () => { L.lines = +v; L.s = 0; ensureRoom(); }); fitView(); });
+  $('#linesGrp').style.display = L?.job === 'lift' ? '' : 'none';
+}
+function setThrottle(t){
+  throttle = clamp(Math.round(t*20)/20, 0, 1);            // steps of 5 %
+  const arc = $('#dialArc');
+  arc.setAttribute('stroke-dasharray', `${throttle*100} 100`);
+  arc.style.stroke = `hsl(${130 - 120*throttle}, 65%, 45%)`;
+  $('#needle').setAttribute('transform', `rotate(${-90 + 180*throttle} 70 70)`);
+  $('#dialPct').textContent = Math.round(throttle*100) + '%';
+  const ms = motors();
+  if(ms.length){ const w = ms.reduce((t, q) => { const mt = MOTORS[q.motor]; return t + mt.stall*throttle * mt.rpm*throttle*2*Math.PI/60/4; }, 0); $('#dialW').textContent = `${fmt(w)} W max` + (ms.length > 1 ? ` · ${ms.length} motors` : ''); }
+  if(sys) updateInfo();
+  if(selected && selected.type === 'motor') select(selected);
+}
+(() => {
+  const svg = $('#dialSvg');
+  const fromEvent = e => {
+    const r = svg.getBoundingClientRect(), x = (e.clientX - r.left)/r.width*140, y = (e.clientY - r.top)/r.height*80;
+    const a = Math.atan2(Math.min(y, 70) - 70, x - 70);            // -π (left) … 0 (right)
+    setThrottle(y >= 70 ? (x < 70 ? 0 : 1) : (a + Math.PI)/Math.PI);
+  };
+  let down = false;
+  svg.addEventListener('pointerdown', e => { down = true; svg.setPointerCapture(e.pointerId); fromEvent(e); });
+  svg.addEventListener('pointermove', e => { if(down) fromEvent(e); });
+  svg.addEventListener('pointerup', () => { down = false; });
+  svg.addEventListener('wheel', e => { e.preventDefault(); setThrottle(throttle + (e.deltaY < 0 ? .05 : -.05)); }, {passive:false});
+})();
+function setMotor(on){
+  motorOn = on;
+  const b = $('#runBtn'); b.textContent = on ? '■ Stop' : '▶ Start'; b.classList.toggle('off', !on);
+  updateInfo();
+  if(selected && selected.type === 'motor') select(selected);
+}
+$('#runBtn').onclick = () => { setMotor(!motorOn); $('#runBtn').blur(); };
+$('#revBtn').onclick =() => { const M = motorPart(); if(M) M.dir *= -1; };
+$('#resetBtn').onclick = () => { const L = loadPart(); if(L) L.s = 0; omega = 0; };
+
+/* ---------------- info card ---------------- */
+function updateInfo(){
+  const S = sys, M = S.motor, L = S.load;
+  let cls = 'good', text = '', meter = '', gearing = '', tip = EXAMPLES[example]?.tip || '';
+  if(S.jam){ cls = 'bad'; text = 'Jammed!'; tip = 'A ring of gears is locked. Remove one gear.'; }
+  else if(!sim.linked){ cls = 'warn'; text = 'Not connected'; tip = 'Connect the motor to the drum: put gears teeth-to-teeth, or drop a gear on the motor’s centre.'; }
+  else {
+    const pct = sim.need / Math.max(1e-12, Math.abs(S.motors.reduce((t, q) => t + S.k.get(q.id)*q.dir*MOTORS[q.motor].stall*throttle, 0))), v = sim.v*1000, verb = {lift:'Lifting', pull:'Pulling', push:'Pushing'}[L.job];
+    if(!motorOn){ cls = 'warn'; text = 'Motor stopped — press ▶ Start'; }
+    else if(throttle === 0){ cls = 'warn'; text = 'Power is at 0% — turn the dial up'; }
+    else if(sim.atEnd) text = 'Done! Press ↺ Reset load to go again';
+    else if(sim.slack){ cls = 'warn'; text = 'Turning the wrong way'; tip = 'Press ⇄ to reverse the motor, or add one more gear.'; }
+    else if(sim.fight){ cls = 'bad'; text = 'Motors are fighting each other!'; tip = 'Two motors push in opposite directions. Click one motor and press ⇄.'; }
+    else if(pct > 1){ cls = 'bad'; text = v < -0.5 ? 'Too heavy — slipping back!' : 'Too heavy — motor stuck'; }
+    else if(Math.abs(v) < 0.5){ cls = 'warn'; text = 'Starting…'; }
+    else if(v < 0){ cls = 'warn'; text = 'Slipping back…'; }
+    else text = `${verb} at ${fmt(v)} mm/s`;
+    const st = stats(S), nM = S.motors.length, r = 1/Math.abs(S.k.get(L.id)), o = obj(L);
+    const effortOf = nM > 1 ? `of ${nM} motors’ strength` : 'of the motor’s strength';
+    meter = `<div class="row"><span>Effort ${effortOf}</span><b>${pct < .995 ? Math.round(pct*100) : fmt(pct*100)}%</b></div><div class="bar"><b style="width:${Math.min(100, pct*100)}%"></b></div>`;
+    $('#meter').className = 'effort' + (pct > 1 ? ' over' : '');
+    // small "+20%" chip next to a value after the last change
+    const chip = (key, f, better = true) => {
+      if(!change) return '';
+      const x = change.before[key], y = change.after[key], q = y/x;
+      if(!isFinite(q) || isNaN(q) || Math.abs(q - 1) < .005) return '';
+      const pc = Math.round((q - 1)*100), t = (pc > 0 ? '+' : '−') + fmt(Math.abs(pc)) + '%' + (q >= 2 ? ` (${fmt(q)}×)` : '');
+      const c = better === null ? 'neutral' : (better ? q > 1 : q < 1) ? 'up' : 'down';
+      return `<em class="d ${c}" title="Before: ${f(x)}">${t}</em>`;
+    };
+    const tile = (k, v, sub, extra = '') => `<div class="tile ${extra}"><div class="k">${k}</div><div class="v">${v}</div>${sub ? `<div class="s${sub.bad ? ' bad' : ''}">${sub.t ?? sub}</div>` : ''}</div>`;
+    const moving = motorOn && Math.abs(v) >= 0.5;
+    const spd = x => x < .005 ? 'stuck' : fmt(x) + ' mm/s';
+    const ratioTxt = Math.abs(r - 1) < 1e-3 ? '1 : 1' : r > 1 ? `${fmt(r)} : 1` : `1 : ${fmt(1/r)}`;
+    const ratioSub = Math.abs(r - 1) < 1e-3 ? 'no gearing' : r > 1 ? `${fmt(r)}× stronger, ${fmt(r)}× slower` : `${fmt(1/r)}× faster, ${fmt(1/r)}× weaker`;
+    const push = L.job === 'push', sz = push ? (L.pin || PIN_N) : R(L);
+    const sizeSub = (push ? sz <= 8 : sz <= 6) ? 'small: strong, slow' : (push ? sz >= 15 : sz >= 30) ? 'big: fast, needs strength' : 'medium';
+    gearing = (change ? `<div class="chg"><span>Compared with before: <b>${change.label.toLowerCase()}</b></span><button title="Hide" onclick="change=null;showChange()">✕</button></div>` : '')
+      + '<div class="tiles">'
+      + (st ? tile(`Max ${L.job}`, `${kgTxt(st.maxKg)}${chip('maxKg', kgTxt)}`, {t:`${o.name.toLowerCase()} is ${kgTxt(o.m)}`, bad:o.m > st.maxKg}) : '')
+      + (st ? tile('Speed', `${spd(moving ? Math.abs(v) : st.v)}${chip('v', spd)}`, moving ? 'right now' : 'when running') : '')
+      + tile('Gearing', `${ratioTxt}${chip('ratio', x => fmt(x) + ' : 1', null)}`, ratioSub)
+      + tile(push ? 'Pinion' : 'Drum', push ? `${sz} teeth <span class="to">Ø${fmt(2*R(L))} mm</span>` : `Ø${fmt(2*R(L))} mm`,
+             sizeSub + (L.job === 'lift' && L.lines > 1 ? ` · ${L.lines} rope lines` : ''))
+      + tile('Torque', motorOn ? `${fT(sim.tauM)} <span class="to">→</span> ${fT(torqueAt(L))}` : '<span class="to">— press ▶ Start</span>', `motor${nM > 1 ? 's' : ''} → ${push ? 'pinion' : 'drum'}`, 'wide')
+      + '</div>';
+    if(pct > 1) tip = `Needs ${fmt(pct)}× more strength. Add gears (small gear driving a big one)${L.job === 'lift' ? ', more rope lines' : ''}, more power on the dial, or a stronger motor.`;
+  }
+  $('#status').className = 'status ' + cls; $('#status span').textContent = text;
+  $('#meter').innerHTML = meter;
+  $('#gearing').innerHTML = gearing; $('#tip').textContent = tip;
+}
+
+/* ---------------- examples ---------------- */
+const gear = (t, x, y, layer=0) => { const p = {type:'gear', id:nextId++, teeth:t, x, y, layer, ang:0}; parts.push(p); return p; };
+const pulley = (r, x, y) => { const p = {type:'pulley', id:nextId++, r, x, y, ang:0}; parts.push(p); return p; };
+const motor = (m, x, y) => { const p = {type:'motor', id:nextId++, motor:m, dir:1, x, y, ang:0}; parts.push(p); return p; };
+const load = (x, y, job, o, lines=1) => { const p = {type:'load', id:nextId++, x, y, job, obj:o, lines, s:0, ang:0}; parts.push(p); return p; };
+const EXAMPLES = [
+  {name:'Gears', speed:.25, power:.4, tip:'A small gear turns a big one: slower but stronger. Try the kettlebell 🏋️.',
+    build(cx, cy){ const a = gear(10, cx-150, cy); motor('tiny', a.x, a.y); const b = gear(60, a.x+175, cy); load(b.x, b.y, 'lift', 'apple').r = 6; }},
+  {name:'Double gears', speed:1, tip:'Each double gear has a big and a small gear joined together. Stacking them multiplies: 4 × 4 × 4 = 64 : 1 in a small space.',
+    build(cx, cy){
+      const a = gear(10, cx-170, cy-30); motor('tiny', a.x, a.y);
+      const b = gear(40, a.x+125, a.y, 0); gear(10, b.x, b.y, 1);
+      const c = gear(40, b.x+125*Math.cos(1.1), b.y+125*Math.sin(1.1), 1); gear(10, c.x, c.y, 2);
+      const d = gear(40, c.x+125*Math.cos(.3), c.y+125*Math.sin(.3), 2);
+      load(d.x, d.y, 'lift', 'bell'); }},
+  {name:'Belt', speed:.25, tip:'A belt is like gears without teeth: small pulley → big pulley = 4× stronger.',
+    build(cx, cy){ const a = pulley(20, cx-220, cy); motor('strong', a.x, a.y); const b = pulley(80, cx+20, cy-40); belts.push({a:a.id, b:b.id}); load(b.x, b.y, 'pull', 'car'); }},
+  {name:'Pulley block', speed:1, tip:'4 rope lines share the car’s weight. Try 1 or 2 lines — too heavy!',
+    build(cx, cy){ const m = motor('strong', cx-160, cy-60); load(m.x, m.y, 'lift', 'car', 4); }},
+  {name:'Push', speed:.25, tip:'A gear pushing a toothed bar turns spinning into pushing.',
+    build(cx, cy){ const a = gear(10, cx-300, cy-40); motor('medium', a.x, a.y); const b = gear(60, a.x+175, a.y); gear(10, b.x, b.y, 1); const c = gear(60, b.x+175, b.y, 1); load(c.x, c.y, 'push', 'person'); }},
+  {name:'Build your own', speed:.25, tip:'Click + Gear, + Double gear or + Pulley, then connect the motor to the drum.',
+    build(cx, cy){ motor('tiny', cx-250, cy); load(cx+150, cy-60, 'lift', 'apple'); }},
+];
+const SPEEDS = [[.1, '⅒×'], [.25, '¼×'], [.5, '½×'], [1, '1×'], [2, '2×']];
+function setSpeed(v){ timeScale = +v; seg($('#speedSeg'), SPEEDS, timeScale, setSpeed); }
+function loadExample(i, run = true){
+  change = null; showChange();
+  parts = []; belts = []; placing = null; beltFrom = null; omega = 0; motorAngle = 0; example = i;
+  EXAMPLES[i].build(Math.round(view.W/2 - 100), Math.round(view.H*0.42));
+  setSpeed(EXAMPLES[i].speed); setThrottle(EXAMPLES[i].power ?? 1);
+  sys = buildSystem();
+  if(sys.motor && sys.load && sys.k.has(sys.load.id) && sys.k.get(sys.load.id) > 0) sys.motor.dir = -1;  // start turning the useful way
+  $('#examples').innerHTML = EXAMPLES.map((e,j) => `<button class="chip ${j === i ? 'on' : ''}" data-i="${j}">${e.name}</button>`).join('');
+  ensureRoom();
+  refsX = Math.min(...parts.map(p => p.x - (p.type === 'motor' ? motorGeom(p).D + motorGeom(p).R : outerR(p)))) - 40;
+  select(null); refreshDock(); refreshRefs(); measure(); setMotor(run); fitView();
+}
+$('#examples').onclick = e => { const b = e.target.closest('[data-i]'); if(b) loadExample(+b.dataset.i); };
+
+/* ---------------- main loop ---------------- */
+function resize(){
+  const r = cv.parentElement.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(r.width*dpr); cv.height = Math.round(r.height*dpr); ctx.setTransform(dpr,0,0,dpr,0,0);
+  view.W = r.width; view.H = r.height; view.phone = r.width < 700; view.floor = r.height - (view.phone ? 125 : 80); view.dpr = dpr;
+}
+window.addEventListener('resize', resize);
+let last = performance.now(), lastUI = 0;
+function frame(t){
+  const dt = Math.min(0.05, (t-last)/1000)*timeScale; last = t;
+  sys = buildSystem();
+  for(let i=0;i<24;i++) physics(dt/24);
+  measure(); updateAngles(); draw(); placePop();
+  if(t - lastUI > 150){ updateInfo(); lastUI = t; }
+  requestAnimationFrame(frame);
+}
+window.onerror = m => { document.body.dataset.err = m; };
+resize();
+loadExample(clamp((+new URLSearchParams(location.search).get('ex') || 1) - 1, 0, EXAMPLES.length-1), false);   // the page opens with the motor stopped
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
