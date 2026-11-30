@@ -1113,15 +1113,22 @@ $('#pop').addEventListener('click', e => {
   });
   select(p);
 });
+// popup sits above the part; if that would cover the toolbar (or the card on phones), it goes below instead
+function popTop(yTop, yBot){
+  const pop = $('#pop'), h = pop.offsetHeight, add = $('.add'), info = $('.info');
+  const minTop = Math.max(add.offsetTop + add.offsetHeight, view.phone ? info.offsetTop + info.offsetHeight : 0) + 6 + h;
+  const above = yTop*cam.z + cam.y - 8;
+  return (above >= minTop ? above : yBot*cam.z + cam.y + 10 + h) + 'px';
+}
 function placePop(){
   const p = selected, pop = $('#pop');
   if(multi.length && pop.classList.contains('show')){
-    const top = Math.min(...multi.map(q => q.y - (q.type === 'motor' ? faceR(q) + 12 : outerR(q))));
+    const top = Math.min(...multi.map(q => q.y - (q.type === 'motor' ? faceR(q) + 12 : outerR(q)))), bot = Math.max(...multi.map(q => q.y + partR(q)));
     const cx = (Math.min(...multi.map(q => q.x)) + Math.max(...multi.map(q => q.x)))/2;
-    pop.style.left = clamp(cx*cam.z + cam.x, pop.offsetWidth/2 + 4, view.W - pop.offsetWidth/2 - 4) + 'px'; pop.style.top = (top*cam.z + cam.y - 34) + 'px'; return;
+    pop.style.left = clamp(cx*cam.z + cam.x, pop.offsetWidth/2 + 4, view.W - pop.offsetWidth/2 - 4) + 'px'; pop.style.top = popTop(top, bot); return;
   }
   if(!p || !pop.classList.contains('show')) return;
-  pop.style.left = clamp(p.x*cam.z + cam.x, pop.offsetWidth/2 + 4, view.W - pop.offsetWidth/2 - 4) + 'px'; pop.style.top = ((p.y - (p.type === 'motor' ? faceR(p) + 12 : outerR(p)))*cam.z + cam.y - 34) + 'px';
+  pop.style.left = clamp(p.x*cam.z + cam.x, pop.offsetWidth/2 + 4, view.W - pop.offsetWidth/2 - 4) + 'px'; pop.style.top = popTop(p.y - (p.type === 'motor' ? faceR(p) + 12 : outerR(p)), p.y + (p.type === 'motor' ? faceR(p) + 12 : outerR(p)));
 }
 
 /* ---------------- bottom dock ---------------- */
