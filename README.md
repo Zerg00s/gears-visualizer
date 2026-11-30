@@ -6,7 +6,7 @@ An interactive 2D playground for learning how gears, belts and pulleys trade spe
 
 ![Double gears lifting a 4 kg kettlebell with a tiny motor](docs/screenshots/double-gears.png)
 
-The whole app is one file, `index.html`. It needs no build step, no install and no internet connection. Open it in any modern browser.
+The whole app is one file, `index.html`. It needs no build step and no install. Open it in any modern browser. It also works offline; the only thing it fetches is [KaTeX](https://katex.org), to typeset the formula panel, and without internet the formulas show as plain text.
 
 ## What you can do
 
@@ -64,7 +64,7 @@ On small screens the info card folds into a compact summary with a Details butto
 
 ## The formula
 
-Press "How is max load worked out?" in the info card to see the formula with your machine's numbers plugged in. You can also type in a mass to see the gearing or motor torque it would take to move it.
+Press "How is max load worked out?" in the info card to see the formula, typeset with KaTeX, with your machine's numbers plugged in. You can also type in a mass to see the gearing or motor torque it would take to move it.
 
 | Formula | What it gives |
 |---|---|

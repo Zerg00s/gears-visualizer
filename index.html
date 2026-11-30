@@ -92,7 +92,9 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .modal .x{position:absolute;top:10px;right:10px;border:0;background:none;font-size:20px;color:var(--muted)}
 .modal p{margin:4px 0;color:#3a4252;font-size:13px}
 .eq{font:15px/1.5 "Cambria Math","Cambria",Georgia,serif;background:#f6f8fb;border-radius:8px;padding:8px 12px;margin:6px 0;overflow-x:auto;white-space:nowrap}
-.eq small{font:12px system-ui;color:var(--muted);margin-left:8px}
+.eqrow{margin:6px 0}.eqrow .eq{margin:0}.eqrow small{display:block;font-size:11.5px;color:var(--muted);margin:2px 12px 0}
+.eq.typeset{font:inherit;padding:2px 12px}.eq.typeset .katex-display{margin:.45em 0}.eq .katex{font-size:1.12em}
+.vars td:first-child .katex{font-size:1.15em}.vars .katex{font-size:1.05em}
 .eq .ans{color:#11713b;font-weight:700}
 .vars{width:100%;border-collapse:collapse;font-size:12.5px}
 .vars td{padding:3px 6px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -1492,46 +1494,76 @@ function machineNumbers(){
           motorName:MOTORS[S.motor.motor].full, stall:MOTORS[S.motor.motor].stall};
 }
 let fxMass = 1000;
+// KaTeX typesets the formulas like a math paper. It loads from a CDN the first time the panel opens;
+// without internet the plain-text versions stay.
+const KATEX = 'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/';
+let katexState = 0;                   // 0 not asked, 1 loading, 2 ready, 3 failed
+function loadKatex(){
+  if(katexState) return; katexState = 1;
+  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = KATEX + 'katex.min.css'; document.head.appendChild(css);
+  const js = document.createElement('script'); js.src = KATEX + 'katex.min.js';
+  js.onload = () => { katexState = 2; typeset(); }; js.onerror = () => { katexState = 3; };
+  document.head.appendChild(js);
+}
+function typeset(){
+  if(katexState !== 2) return;
+  for(const el of document.querySelectorAll('#fxBody [data-tex]')){
+    try { katex.render(el.dataset.tex, el, {displayMode:el.classList.contains('eq'), throwOnError:false}); el.classList.add('typeset'); } catch(e){}
+  }
+}
+const esc = t => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+// a display formula: TeX for KaTeX, plain HTML as the fallback, and an optional note under it
+const EQ = (tex, plain, note) => `<div class="eqrow"><div class="eq" data-tex="${esc(tex)}">${plain}</div>${note ? `<small>${note}</small>` : ''}</div>`;
+const IM = (tex, plain) => `<span data-tex="${esc(tex)}">${plain}</span>`;
+const T = x => sig(x).replace(/,/g, '{,}');          // a number for TeX (keep thousands commas tight)
 function fxRender(){
   const N = machineNumbers(), g = GRAV;
   let h = `<h2>How the max load is worked out</h2>
   <p>The motor's twist (torque) is multiplied by the gearing, a little is lost in each gear and belt, and the drum turns that twist into a straight pull on the rope.</p>
   <h3>The formula</h3>
-  <div class="eq">F<sub>max</sub> = τ · i · η · n / r <small>biggest force at the load (newtons)</small></div>
-  <div class="eq">m<sub>max</sub> = F<sub>max</sub> / (μ · g) <small>biggest mass (kg)</small></div>
-  <p>Turned around, to design a machine for a mass <i>m</i>:</p>
-  <div class="eq">i = μ · m · g · r / (τ · η · n) <small>gearing you need for a motor you have</small></div>
-  <div class="eq">τ = μ · m · g · r / (i · η · n) <small>motor torque you need for gearing you have</small></div>
-  <div class="eq">v = ω<sub>0</sub> · r / (i · n) · (1 − F / F<sub>max</sub>) <small>how fast it moves (m/s)</small></div>
+  ${EQ(String.raw`F_{\max} = \frac{\tau \, i \, \eta \, n}{r}`, 'F<sub>max</sub> = τ · i · η · n / r', 'the biggest force at the load, in newtons')}
+  ${EQ(String.raw`m_{\max} = \frac{F_{\max}}{\mu \, g}`, 'm<sub>max</sub> = F<sub>max</sub> / (μ · g)', 'the biggest mass, in kg')}
+  <p>Turned around, to design a machine for a mass ${IM('m', '<i>m</i>')}:</p>
+  ${EQ(String.raw`i = \frac{\mu \, m \, g \, r}{\tau \, \eta \, n}`, 'i = μ · m · g · r / (τ · η · n)', 'the gearing you need for a motor you have')}
+  ${EQ(String.raw`\tau = \frac{\mu \, m \, g \, r}{i \, \eta \, n}`, 'τ = μ · m · g · r / (i · η · n)', 'the motor torque you need for gearing you have')}
+  ${EQ(String.raw`v = \frac{\omega_0 \, r}{i \, n}\left(1 - \frac{F}{F_{\max}}\right)`, 'v = ω<sub>0</sub> · r / (i · n) · (1 − F / F<sub>max</sub>)', 'how fast it moves, in m/s')}
   <h3>The letters${N ? ' and your machine now' : ''}</h3>
   <table class="vars">
-   <tr><td>τ</td><td>Motor torque at full stall, times the power setting (N·m). Several motors on one machine add up.</td><td>${N ? sig(N.tau) + ' N·m' : ''}</td></tr>
-   <tr><td>i</td><td>Gearing: how many times the motor turns for one turn of the drum. Multiply the ratio of every gear pair and belt.</td><td>${N ? sig(N.i) + ' : 1' : ''}</td></tr>
-   <tr><td>η</td><td>Efficiency: 0.98 for each gear mesh, 0.96 for each belt, multiplied together.</td><td>${N ? sig(N.eta) : ''}</td></tr>
-   <tr><td>n</td><td>Rope lines in a pulley block (lift only; 1 for pull and push).</td><td>${N ? N.n : ''}</td></tr>
-   <tr><td>r</td><td>Radius of the drum, or of the pinion when pushing (meters).</td><td>${N ? sig(N.r) + ' m' : ''}</td></tr>
-   <tr><td>μ</td><td>1 for lifting. Friction when pulling on wheels (0.05) or pushing a sliding load (0.4).</td><td>${N ? N.mu : ''}</td></tr>
-   <tr><td>g</td><td>Gravity.</td><td>9.81 m/s²</td></tr>
-   <tr><td>ω<sub>0</sub></td><td>Motor top speed with no load (radians per second = rpm × 2π / 60).</td><td>${N ? sig(N.w0) + ' rad/s' : ''}</td></tr>
+   <tr><td>${IM(String.raw`\tau`, 'τ')}</td><td>Motor torque at full stall, times the power setting (N·m). Several motors on one machine add up.</td><td>${N ? IM(String.raw`${T(N.tau)}\ \mathrm{N{\cdot}m}`, sig(N.tau) + ' N·m') : ''}</td></tr>
+   <tr><td>${IM('i', 'i')}</td><td>Gearing: how many times the motor turns for one turn of the drum. Multiply the ratio of every gear pair and belt.</td><td>${N ? IM(`${T(N.i)} : 1`, sig(N.i) + ' : 1') : ''}</td></tr>
+   <tr><td>${IM(String.raw`\eta`, 'η')}</td><td>Efficiency: 0.98 for each gear mesh, 0.96 for each belt, multiplied together.</td><td>${N ? IM(T(N.eta), sig(N.eta)) : ''}</td></tr>
+   <tr><td>${IM('n', 'n')}</td><td>Rope lines in a pulley block (lift only; 1 for pull and push).</td><td>${N ? IM(String(N.n), N.n) : ''}</td></tr>
+   <tr><td>${IM('r', 'r')}</td><td>Radius of the drum, or of the pinion when pushing (meters).</td><td>${N ? IM(String.raw`${T(N.r)}\ \mathrm{m}`, sig(N.r) + ' m') : ''}</td></tr>
+   <tr><td>${IM(String.raw`\mu`, 'μ')}</td><td>1 for lifting. Friction when pulling on wheels (0.05) or pushing a sliding load (0.4).</td><td>${N ? IM(String(N.mu), N.mu) : ''}</td></tr>
+   <tr><td>${IM('g', 'g')}</td><td>Gravity.</td><td>${IM(String.raw`9.81\ \mathrm{m/s^2}`, '9.81 m/s²')}</td></tr>
+   <tr><td>${IM(String.raw`\omega_0`, 'ω<sub>0</sub>')}</td><td>Motor top speed with no load (radians per second = rpm × 2π / 60).</td><td>${N ? IM(String.raw`${T(N.w0)}\ \mathrm{rad/s}`, sig(N.w0) + ' rad/s') : ''}</td></tr>
   </table>`;
   if(N){
-    const F = N.tau*N.i*N.eta*N.n/N.r, mm = F/(N.mu*g);
+    const F = N.tau*N.i*N.eta*N.n/N.r, mm = F/(N.mu*g), kg = kgTxt(mm).replace(' ', String.raw`\ `);
     h += `<h3>Your numbers plugged in</h3>
-    <div class="eq">F<sub>max</sub> = ${sig(N.tau)} × ${sig(N.i)} × ${sig(N.eta)} × ${N.n} / ${sig(N.r)} = <span class="ans">${sig(F)} N</span></div>
-    <div class="eq">m<sub>max</sub> = ${sig(F)} / (${N.mu} × 9.81) = <span class="ans">${kgTxt(mm)}</span></div>`;
-    const m = fxMass, need = N.mu*m*g*N.r/N.n;                 // torque the drum must give
+    ${EQ(String.raw`F_{\max} = \frac{${T(N.tau)} \times ${T(N.i)} \times ${T(N.eta)} \times ${N.n}}{${T(N.r)}} = \boxed{${T(F)}\ \mathrm{N}}`,
+         `F<sub>max</sub> = ${sig(N.tau)} × ${sig(N.i)} × ${sig(N.eta)} × ${N.n} / ${sig(N.r)} = <span class="ans">${sig(F)} N</span>`)}
+    ${EQ(String.raw`m_{\max} = \frac{${T(F)}}{${N.mu} \times 9.81} = \boxed{\mathrm{${kg}}}`,
+         `m<sub>max</sub> = ${sig(F)} / (${N.mu} × 9.81) = <span class="ans">${kgTxt(mm)}</span>`)}`;
+    const m = fxMass, need = N.mu*m*g*N.r/N.n;
     const iNeed = need/(N.tau*N.eta), tNeed = need/(N.i*N.eta), stages = Math.max(0, Math.ceil(Math.log(iNeed/N.i)/Math.log(4)));
     const vNeed = N.w0*N.r/(iNeed*N.n)/2;
     h += `<h3>Solve: what does it take?</h3>
     <div class="solve">I need to ${N.job} <input id="fxMass" type="number" min="0.001" step="any" value="${m}"> kg with this drum${N.n > 1 ? ` and ${N.n} rope lines` : ''}.</div>
-    <div class="eq">Force: F = μ · m · g = ${N.mu} × ${sig(m)} × 9.81 = ${sig(N.mu*m*g)} N &nbsp;→&nbsp; drum torque F · r / n = ${sig(need)} N·m</div>
-    <p><b>Keep your motor${N.nm > 1 ? 's' : ''}</b> (τ = ${sig(N.tau)} N·m):</p>
-    <div class="eq">i = ${sig(need)} / (${sig(N.tau)} × ${sig(N.eta)}) = <span class="ans">${sig(iNeed)} : 1</span><small>${iNeed <= N.i ? 'your gearing is already enough' : `you have ${sig(N.i)} : 1, so about ${stages} more 4 : 1 gear pair${stages === 1 ? '' : 's'}`}</small></div>
-    <p><b>Keep your gearing</b> (i = ${sig(N.i)} : 1):</p>
-    <div class="eq">τ = ${sig(need)} / (${sig(N.i)} × ${sig(N.eta)}) = <span class="ans">${sig(tNeed)} N·m</span><small>${tNeed <= N.tau ? 'your motor is already strong enough' : `${sig(tNeed/N.stall)} × the ${N.motorName}'s ${sig(N.stall)} N·m`}</small></div>
+    ${EQ(String.raw`F = \mu \, m \, g = ${N.mu} \times ${T(m)} \times 9.81 = ${T(N.mu*m*g)}\ \mathrm{N} \qquad T_{\text{drum}} = \frac{F \, r}{n} = ${T(need)}\ \mathrm{N{\cdot}m}`,
+         `F = μ · m · g = ${N.mu} × ${sig(m)} × 9.81 = ${sig(N.mu*m*g)} N &nbsp;→&nbsp; drum torque F · r / n = ${sig(need)} N·m`)}
+    <p><b>Keep your motor${N.nm > 1 ? 's' : ''}</b> (${IM(String.raw`\tau = ${T(N.tau)}\ \mathrm{N{\cdot}m}`, `τ = ${sig(N.tau)} N·m`)}):</p>
+    ${EQ(String.raw`i = \frac{T_{\text{drum}}}{\tau \, \eta} = \frac{${T(need)}}{${T(N.tau)} \times ${T(N.eta)}} = \boxed{${T(iNeed)} : 1}`,
+         `i = ${sig(need)} / (${sig(N.tau)} × ${sig(N.eta)}) = <span class="ans">${sig(iNeed)} : 1</span>`,
+         iNeed <= N.i ? 'your gearing is already enough' : `you have ${sig(N.i)} : 1, so about ${stages} more 4 : 1 gear pair${stages === 1 ? '' : 's'}`)}
+    <p><b>Keep your gearing</b> (${IM(String.raw`i = ${T(N.i)} : 1`, `i = ${sig(N.i)} : 1`)}):</p>
+    ${EQ(String.raw`\tau = \frac{T_{\text{drum}}}{i \, \eta} = \frac{${T(need)}}{${T(N.i)} \times ${T(N.eta)}} = \boxed{${T(tNeed)}\ \mathrm{N{\cdot}m}}`,
+         `τ = ${sig(need)} / (${sig(N.i)} × ${sig(N.eta)}) = <span class="ans">${sig(tNeed)} N·m</span>`,
+         tNeed <= N.tau ? 'your motor is already strong enough' : `${sig(tNeed/N.stall)} × the ${N.motorName}'s ${sig(N.stall)} N·m`)}
     <p class="note">These are stall numbers: at exactly F<sub>max</sub> the motor only holds the load and nothing moves. For a load that keeps moving, plan on about half: double <i>i</i> or <i>τ</i>. At half its stall torque the motor runs at half speed, so with the new gearing the load would move at about ${vNeed >= .01 ? sig(vNeed) + ' m/s' : sig(vNeed*1000) + ' mm/s'}. Every extra gear pair also costs 2% (η × 0.98).</p>`;
   } else h += `<p class="note">Connect the motor to the drum to see your machine's numbers plugged in.</p>`;
   $('#fxBody').innerHTML = h;
+  loadKatex(); typeset();
   const inp = $('#fxMass');
   if(inp) inp.onchange = () => { const v = +inp.value; if(v > 0){ fxMass = v; fxRender(); $('#fxMass').focus(); } };
 }
